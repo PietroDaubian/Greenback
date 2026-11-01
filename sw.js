@@ -1,7 +1,7 @@
-const CACHE = "greenback-v15";
+const CACHE = "greenback-v16";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png",
-  "./firebase-config.js", "./css/app.css", "./lang/pt-BR.js", "./lang/en.js",
-  "./js/boot.js", "./js/app.js", "./js/economia.js", "./js/i18n.js", "./js/security.js", "./js/auth.js", "./js/sw-register.js"];
+  "./firebase-config.js", "./app.css", "./lang-pt-BR.js", "./lang-en.js",
+  "./boot.js", "./app.js", "./economia.js", "./i18n.js", "./security.js", "./auth.js", "./sw-register.js"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
