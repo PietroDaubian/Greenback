@@ -17,3 +17,9 @@ App de controle financeiro pessoal (lançamentos, cartão, calendário de contas
 - `sw.js`, `sw-register.js`, `manifest.webmanifest`, ícones — modo offline e instalação
 
 Se algum arquivo faltar no GitHub, o app mostra um aviso amarelo no topo.
+
+## Alterações desta versão
+- Tela inicial mostra quanto sobra após contas agendadas e uma média segura por dia.
+- Botões de lançamento rápido para Mercado, Delivery, Transporte, Farmácia e Lazer.
+- Correções de textos cortados e espaço inferior para a barra de navegação.
+- Copiloto financeiro PRO: “Posso comprar isso?”, previsão de fechamento do mês e radar de recorrências/assinaturas.

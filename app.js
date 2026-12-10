@@ -27,6 +27,7 @@ $("addcat").onclick=function(){
 };
 $("ncat").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();$("addcat").click()}};
 function setTipo(t){tipo=t;$("tOut").className=t==="out"?"on out":"";$("tIn").className=t==="in"?"on in":"";fillCats()}
+Array.prototype.forEach.call(document.querySelectorAll("[data-quick]"),function(b){b.onclick=function(){var q=b.getAttribute("data-quick").split("|");setTipo("out");$("desc").value=q[0];fillCats(q[1]);$("val").focus()}});
 $("tOut").onclick=function(){setTipo("out")};
 $("tIn").onclick=function(){setTipo("in")};
 $("prev").onclick=function(){cur.setMonth(cur.getMonth()-1);render()};
@@ -42,6 +43,54 @@ $("f").onsubmit=function(e){
   $("desc").value="";$("val").value="";
   render();$("desc").focus();
 };
+
+function renderPro(rec,des,m){
+  var en=window.LANG==="en",pend=(typeof BILLS!=="undefined"?BILLS:[]).filter(function(b){return !b.paid&&b.dt.slice(0,7)===m}).reduce(function(a,b){return a+(+b.v||0)},0);
+  var free=rec-des-pend,goal=parseFloat($("save-goal").value)||0,avail=free-goal;
+  var price=parseFloat($("buy-price").value)||0,inst=parseInt($("buy-inst").value)||1,monthly=price/inst,after=avail-monthly;
+  var name=$("buy-name").value.trim()||(en?"this purchase":"essa compra"),box=$("buy-result");
+  if(!price){
+    box.className="buy-result";
+    box.innerHTML="<strong>"+(en?"Test a purchase before swiping the card":"Teste uma compra antes de passar o cartão")+"</strong><p>"+(en?"I will check your scheduled bills, your savings goal and what remains for the rest of the month.":"Eu confiro suas contas agendadas, sua meta de guardar dinheiro e quanto sobra para o resto do mês.")+"</p>";
+  }else{
+    var pct=rec?monthly/rec*100:100,opp=price*(Math.pow(1.10,5)-1),cls=after>=0&&pct<=20?"good":after>=0?"warn":"bad";
+    var title=cls==="good"?(en?"Yes — it fits without breaking your plan":"Sim — cabe sem quebrar seu plano"):cls==="warn"?(en?"It fits, but it will squeeze the month":"Cabe, mas vai apertar o mês"):(en?"Not now — it breaks your plan":"Agora não — quebra seu plano");
+    box.className="buy-result "+cls;
+    box.innerHTML="<strong>"+title+"</strong>"+
+      "<p>"+(en?"Buying ":"Comprar ")+esc(name)+(inst>1?(en?" costs ":" custa ")+brl(monthly)+(en?" per month for ":" por mês durante ")+inst+(en?" months.":" meses."):(en?" costs ":" custa ")+brl(price)+".")+"</p>"+
+      "<p>"+(en?"After scheduled bills and your savings goal, ":"Depois das contas agendadas e da sua meta, ")+(after>=0?(en?"you would still have ":"ainda sobrariam ")+brl(after):(en?"you would be short ":"faltariam ")+brl(Math.abs(after)))+".</p>"+
+      "<p>"+(en?"It uses ":"Isso consome ")+Math.round(pct)+(en?"% of this month’s income. Invested at an illustrative 10% a year, the full price could earn about ":"% da receita do mês. Investido a 10% ao ano, só como ilustração, o preço total poderia render cerca de ")+brl(opp)+(en?" in 5 years.":" em 5 anos.")+"</p>";
+  }
+  var now=new Date(),fc=$("forecast");
+  if(m===ym(now)){
+    var dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),elapsed=Math.max(1,now.getDate());
+    var projected=des/elapsed*dim,closing=rec-projected-pend;
+    fc.innerHTML="<div class='metric'><span>"+(en?"Projected expenses":"Despesas projetadas")+"</span><b>"+brl(projected)+"</b></div>"+
+      "<div class='metric'><span>"+(en?"Scheduled bills still due":"Contas agendadas a pagar")+"</span><b>"+brl(pend)+"</b></div>"+
+      "<div class='metric'><span>"+(en?"Projected month-end balance":"Saldo projetado no fim do mês")+"</span><b>"+brl(closing)+"</b></div>"+
+      "<p class='empty'>"+(closing>=0?(en?"At the current pace, you should finish the month in the green.":"No ritmo atual, você deve fechar o mês no verde."):(en?"At the current pace, the month may end in the red.":"No ritmo atual, o mês pode fechar no vermelho."))+"</p>";
+  }else{
+    fc.innerHTML="<div class='metric'><span>"+(en?"Month balance":"Saldo do mês")+"</span><b>"+brl(rec-des)+"</b></div><p class='empty'>"+(en?"Forecast appears for the current month.":"A previsão aparece no mês atual.")+"</p>";
+  }
+  var groups={};
+  tx.filter(function(x){return x.t==="out"}).forEach(function(x){
+    var k=(x.d||"").trim().toLowerCase();if(!k)return;
+    if(!groups[k])groups[k]={name:x.d,total:0,months:{},cat:x.c};
+    groups[k].total+=+x.v||0;groups[k].months[x.dt.slice(0,7)]=1;
+  });
+  var recurring=Object.keys(groups).map(function(k){var g=groups[k],n=Object.keys(g.months).length;return{name:g.name,months:n,avg:g.total/Math.max(1,n),cat:g.cat}})
+    .filter(function(g){return g.months>=2||g.cat==="Assinaturas"}).sort(function(a,b){return b.avg-a.avg}).slice(0,4);
+  var annual=recurring.reduce(function(a,g){return a+g.avg*12},0);
+  $("radar").innerHTML=recurring.length?recurring.map(function(g){
+    return "<div class='radar-item'><div><b>"+esc(g.name)+"</b><small>"+g.months+(en?" month(s) detected":" mês(es) detectado(s)")+"</small></div><b>"+brl(g.avg)+(en?"/mo":"/mês")+"</b></div>";
+  }).join("")+"<p class='empty'>"+(en?"Together, they may cost about ":"Juntas, podem custar cerca de ")+brl(annual)+(en?" per year.":" por ano.")+"</p>"
+  :"<p class='empty'>"+(en?"No recurring charges detected yet. Add a few months of transactions and I will spot subscriptions and repeated charges.":"Nenhuma cobrança recorrente detectada ainda. Lance alguns meses e eu identifico assinaturas e cobranças repetidas.")+"</p>";
+}
+try{$("save-goal").value=localStorage.getItem(KEY+"-save-goal")||""}catch(e){}
+["buy-name","buy-price","buy-inst","save-goal"].forEach(function(id){$(id).addEventListener("input",function(){
+  if(id==="save-goal"){try{localStorage.setItem(KEY+"-save-goal",$("save-goal").value)}catch(e){}}
+  render();
+})});
 function del(id){tx=tx.filter(function(x){return x.id!==id});save();render()}
 function render(){
   $("mlabel").textContent=cur.toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
@@ -50,6 +99,10 @@ function render(){
   var rec=0,des=0,by={};
   list.forEach(function(x){if(x.t==="in")rec+=x.v;else{des+=x.v;by[x.c]=(by[x.c]||0)+x.v}});
   $("rec").textContent=brl(rec);$("des").textContent=brl(des);$("saldo").textContent=brl(rec-des);
+  var pend=(typeof BILLS!=="undefined"?BILLS:[]).filter(function(b){return !b.paid&&b.dt.slice(0,7)===m}).reduce(function(a,b){return a+(+b.v||0)},0);
+  var livre=rec-des-pend,now=new Date(),atual=m===ym(now),dias=atual?Math.max(1,new Date(now.getFullYear(),now.getMonth()+1,0).getDate()-now.getDate()+1):0;
+  renderPro(rec,des,m);
+  $("insight").textContent=!rec&&!des?"Adicione sua primeira receita para ver quanto pode gastar sem apertar o mês.":livre>=0?"Livre após contas agendadas: "+brl(livre)+(atual?" • cerca de "+brl(livre/dias)+" por dia até o fim do mês.":"."):"Atenção: faltam "+brl(Math.abs(livre))+" para fechar o mês após as contas agendadas.";
   var keys=Object.keys(by).sort(function(a,b){return by[b]-by[a]});
   $("cats").innerHTML=keys.length?keys.map(function(k){
     var p=des?Math.round(by[k]/des*100):0;
@@ -123,7 +176,7 @@ function renderCal(){
     info.appendChild(n);info.appendChild(sp);
     var pb=document.createElement('button');pb.className='pay'+(b.paid?' ok':'');pb.textContent=b.paid?'Paga':'Marcar paga';
     pb.onclick=function(){
-      if(b.paid){b.paid=false;if(b.tx){tx=tx.filter(function(z){return z.id!==b.tx});b.tx=null;save();render()}saveX();renderCal();return}
+      if(b.paid){b.paid=false;if(b.tx){tx=tx.filter(function(z){return z.id!==b.tx});b.tx=null;save();render()}saveX();render();renderCal();return}
       var v=b.v||parseFloat($('bv').value)||0;
       if(!(v>0)){$('sl').textContent='Digite o valor no campo ao lado e clique em Marcar paga de novo.';return}
       b.v=v;b.paid=true;b.tx=Date.now();
@@ -139,11 +192,11 @@ $('cp').onclick=function(){cc.setMonth(cc.getMonth()-1);renderCal()};
 $('cn').onclick=function(){cc.setMonth(cc.getMonth()+1);renderCal()};
 $('bf').onsubmit=function(e){e.preventDefault();if(!sd){$('sl').textContent='Escolha um dia no calendário primeiro.';return}var n0=$('bd').value.trim(),v0=parseFloat($('bv').value)||0,reps=$('br').checked?12:1,base=new Date(sd+'T12:00:00'),gid=Date.now();
 for(var r=0;r<reps;r++){var dd=cd(base.getFullYear(),base.getMonth()+r,base.getDate());BILLS.push({id:gid+r,d:n0,v:v0,dt:iso(dd),paid:false})}
-saveX();$('bd').value='';$('bv').value='';$('br').checked=false;renderCal()};
+saveX();$('bd').value='';$('bv').value='';$('br').checked=false;render();renderCal()};
 $('fech').value=CFG.f||'';$('venc').value=CFG.v||'';
 function cfgIn(){CFG.f=Math.min(31,Math.max(0,parseInt($('fech').value)||0));CFG.v=Math.min(31,Math.max(0,parseInt($('venc').value)||0));saveX();renderInv();renderCal()}
 $('fech').oninput=cfgIn;$('venc').oninput=cfgIn;
-$('addinv').onclick=function(){if(!DV)return;var k=iso(DV);if(!BILLS.some(function(b){return b.dt===k&&b.d==='Fatura do cartão'}))BILLS.push({id:Date.now(),d:'Fatura do cartão',v:0,dt:k,paid:false});saveX();cc=new Date(DV.getFullYear(),DV.getMonth(),1);sd=k;renderCal()};
+$('addinv').onclick=function(){if(!DV)return;var k=iso(DV);if(!BILLS.some(function(b){return b.dt===k&&b.d==='Fatura do cartão'}))BILLS.push({id:Date.now(),d:'Fatura do cartão',v:0,dt:k,paid:false});saveX();cc=new Date(DV.getFullYear(),DV.getMonth(),1);sd=k;render();renderCal()};
 function setTheme(t,keep){var r=document.documentElement;if(t==='auto')r.removeAttribute('data-theme');else r.setAttribute('data-theme',t);
   ['auto','light','dark'].forEach(function(k){var b=$('th-'+k);b.className=k===t?'on':'';b.setAttribute('aria-pressed',k===t?'true':'false')});
   if(!keep){try{localStorage.setItem(KEY+'-theme',t)}catch(e){}}syncBar()}

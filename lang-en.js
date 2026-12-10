@@ -59,7 +59,20 @@
     sincronizacao_online:"Online sync:",
 
     /* Telas principais */
+    copiloto_financeiro:"Money copilot",
+    decida_antes_de_gastar_nao_depois:"Decide before spending, not after.",
+    posso_comprar_isso:"Can I buy this?",
+    o_que_voce_quer_comprar:"What do you want to buy?",
+    preco_total_r:"Total price (R$)",
+    parcelas:"Installments",
+    a_vista:"Upfront",
+    quero_guardar_por_mes_r:"I want to save per month (R$)",
+    previsao_do_mes:"Month forecast",
+    radar_de_recorrencias:"Recurring-charge radar",
+    ex_tenis_novo:"E.g.: New sneakers",
     saldo_do_mes:"Balance this month",
+    adicione_sua_primeira_receita_para_ver_quanto:"Add your first income to see how much you can spend without squeezing the month.",
+    lancamentos_rapidos:"Quick entries",
     receitas:"Income",
     despesas:"Expenses",
     nova_movimentacao:"New transaction",
@@ -253,8 +266,8 @@
     percentual_da_taxa:"Share of the rate (%)",
     percentual_da_taxa_100_para_100_da_selic_90:"Share of the rate: 100 for 100% of Selic; 90 for 90% of CDI, for example.",
     imposto_de_renda:"Income tax",
-    tabela_regressiva_cdb_tesouro:"Regressive table (CDB, Treasury)",
-    isento_lci_lca_poupanca:"Exempt (LCI, LCA, savings)",
+    tabela_regressiva:"Regressive table",
+    isento_de_ir:"Income-tax exempt",
     inflacao_esperada_ao_ano:"Expected inflation (% per year)",
     reajustar_o_aporte_todo_ano_pela_inflacao:"Raise the contribution every year by inflation",
     cenario_da_taxa:"Rate scenario",
@@ -355,5 +368,5 @@
     mostrar_valores:"Show values"
   },
   /* regras para textos com números ou partes variáveis: [expressão, opções, troca] */
-  rules:[["^Dia selecionado: ", "", "Selected day: "], ["\\bem (\\d+) dias\\b", "g", "in $1 days"], ["\\bhoje\\b", "g", "today"], ["\\bamanhã\\b", "g", "tomorrow"], ["^Importado: (\\d+) lançamentos e (\\d+) contas agendadas adicionados\\.$", "", "Imported: $1 transactions and $2 scheduled bills added."], ["^Arquivo (.+) gerado\\. Guarde-o em um lugar seguro\\.$", "", "File $1 created. Keep it somewhere safe."], ["^Enviamos um link de confirmação para (.+)\\. O e-mail só muda depois que você clicar nele\\.$", "", "We sent a confirmation link to $1. Your e-mail only changes after you click it."], ["^Excluir (.+)$", "", "Delete $1"], ["^cai ([\\d.,]+) p\\.p\\. em (\\d+) anos$", "", "drops $1 p.p. over $2 years"], ["^taxa final (.+)$", "", "final rate $1"], ["^Ref\\.: ", "", "As of: "], ["^rende ", "", "earns "], ["^IR (\\d)", "", "Tax $1"], ["^Muitas tentativas\\. Tente de novo em (\\d+) s\\.$", "", "Too many attempts. Try again in $1 s."]]
+  rules:[["^Livre após contas agendadas: (.+) • cerca de (.+) por dia até o fim do mês\\.$", "", "Free after scheduled bills: $1 • about $2 per day until month-end."], ["^Livre após contas agendadas: (.+)\\.$", "", "Free after scheduled bills: $1."], ["^Atenção: faltam (.+) para fechar o mês após as contas agendadas\\.$", "", "Heads up: you are $1 short after scheduled bills."], ["^Dia selecionado: ", "", "Selected day: "], ["\\bem (\\d+) dias\\b", "g", "in $1 days"], ["\\bhoje\\b", "g", "today"], ["\\bamanhã\\b", "g", "tomorrow"], ["^Importado: (\\d+) lançamentos e (\\d+) contas agendadas adicionados\\.$", "", "Imported: $1 transactions and $2 scheduled bills added."], ["^Arquivo (.+) gerado\\. Guarde-o em um lugar seguro\\.$", "", "File $1 created. Keep it somewhere safe."], ["^Enviamos um link de confirmação para (.+)\\. O e-mail só muda depois que você clicar nele\\.$", "", "We sent a confirmation link to $1. Your e-mail only changes after you click it."], ["^Excluir (.+)$", "", "Delete $1"], ["^cai ([\\d.,]+) p\\.p\\. em (\\d+) anos$", "", "drops $1 p.p. over $2 years"], ["^taxa final (.+)$", "", "final rate $1"], ["^Ref\\.: ", "", "As of: "], ["^rende ", "", "earns "], ["^IR (\\d)", "", "Tax $1"], ["^Muitas tentativas\\. Tente de novo em (\\d+) s\\.$", "", "Too many attempts. Try again in $1 s."]]
 };

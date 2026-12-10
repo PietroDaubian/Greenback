@@ -183,6 +183,30 @@
   <small>Saldo do mês</small>
   <div class="big" id="saldo">R$ 0,00</div>
   <div class="row"><div><small>Receitas</small><b id="rec">R$ 0,00</b></div><div><small>Despesas</small><b id="des">R$ 0,00</b></div></div>
+  <p class="hero-insight" id="insight">Adicione sua primeira receita para ver quanto pode gastar sem apertar o mês.</p>
+</section>
+
+<section class="card pro-card" data-tab="home">
+  <div class="pro-head"><div><span class="pro-badge">PRO</span><h2>Copiloto financeiro</h2></div><p>Decida antes de gastar, não depois.</p></div>
+  <div class="pro-grid">
+    <div class="pro-box">
+      <h3>Posso comprar isso?</h3>
+      <label for="buy-name">O que você quer comprar?</label>
+      <input id="buy-name" maxlength="50" placeholder="Ex.: Tênis novo">
+      <div class="pro-fields">
+        <div><label for="buy-price">Preço total (R$)</label><input id="buy-price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="499,90"></div>
+        <div><label for="buy-inst">Parcelas</label><select id="buy-inst"><option value="1">À vista</option><option value="2">2x</option><option value="3">3x</option><option value="6">6x</option><option value="10">10x</option><option value="12">12x</option></select></div>
+        <div><label for="save-goal">Quero guardar por mês (R$)</label><input id="save-goal" type="number" min="0" step="0.01" inputmode="decimal" placeholder="300"></div>
+      </div>
+      <div id="buy-result" class="buy-result" aria-live="polite"></div>
+    </div>
+    <div class="pro-box">
+      <h3>Previsão do mês</h3>
+      <div id="forecast"></div>
+      <h3 class="pro-sub">Radar de recorrências</h3>
+      <div id="radar"></div>
+    </div>
+  </div>
 </section>
 
 <div class="grid">
@@ -193,9 +217,16 @@
         <button type="button" id="tOut" class="on out">Despesa</button>
         <button type="button" id="tIn" class="in">Receita</button>
       </div>
-      <div class="full"><label for="desc">Descrição</label><input id="desc" required maxlength="60" placeholder="Ex.: Mercado"></div>
+      <div class="full"><label for="desc">Descrição</label><input id="desc" required maxlength="60" placeholder="Ex.: Mercado">
+      <div class="quick" aria-label="Lançamentos rápidos">
+        <button type="button" data-quick="Mercado|Mercado">Mercado</button>
+        <button type="button" data-quick="Delivery|Delivery">Delivery</button>
+        <button type="button" data-quick="Transporte|Transporte">Transporte</button>
+        <button type="button" data-quick="Farmácia|Farmácia">Farmácia</button>
+        <button type="button" data-quick="Lazer|Lazer">Lazer</button>
+      </div></div>
       <div><label for="val">Valor (R$)</label><input id="val" type="number" step="0.01" min="0.01" required inputmode="decimal"></div>
-      <div><label for="dt">Data</label><input id="dt" type="date" required></div>
+      <div><label for="dt">Data</label><input id="dt" type="date" lang="pt-BR" required></div>
       <div class="full"><label for="cat">Categoria</label><select id="cat"></select></div>
       <div class="full"><label for="ncat">Criar categoria própria (vale para o tipo selecionado acima)</label><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="ncat" maxlength="30" placeholder="Ex.: Churrasco" style="flex:1"><button type="button" id="addcat" class="add" style="white-space:nowrap">Criar categoria</button><button type="button" id="delcat" class="add" style="white-space:nowrap;background:var(--out);color:#fff" hidden>Excluir categoria selecionada</button></div></div>
       <button class="add full" type="submit">Adicionar</button>
@@ -265,7 +296,7 @@
     <div><label for="sr">Taxa de juros (%)</label><input id="sr" type="number" inputmode="decimal" min="0" step="any" value="10"></div>
     <div><label for="su">Período da taxa</label><select id="su"><option value="a">ao ano</option><option value="m">ao mês</option></select></div>
     <div><label for="spc">Percentual da taxa (%)</label><input id="spc" type="number" inputmode="decimal" min="0" step="any" value="100"></div>
-    <div><label for="sir">Imposto de renda</label><select id="sir"><option value="r">Tabela regressiva (CDB, Tesouro)</option><option value="i">Isento (LCI, LCA, poupança)</option></select></div>
+    <div><label for="sir">Imposto de renda</label><select id="sir"><option value="r">Tabela regressiva</option><option value="i">Isento de IR</option></select></div>
     <div><label for="sn">Prazo</label><input id="sn" type="number" inputmode="numeric" min="1" step="1" value="10"></div>
     <div><label for="sp">Unidade do prazo</label><select id="sp"><option value="a">anos</option><option value="m">meses</option></select></div>
     <button type="button" class="add alt full" id="ssel" style="margin-top:0">Usar a Selic atual como taxa</button>
