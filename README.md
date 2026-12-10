@@ -30,3 +30,4 @@ Se algum arquivo faltar no GitHub, o app mostra um aviso amarelo no topo.
 - Meta de fechamento: informa quanto falta ou sobra para terminar o mês com o valor desejado e leva a sobra ao simulador de investimentos.
 - Editar lançamentos; salário repete todo mês e editar o valor vale daquele mês em diante (promoção ou redução); compras parceladas; limites por categoria com alerta; histórico de metas de fechamento.
 - Parcelamento até 60x e Caixinhas para guardar dinheiro para uma compra específica, com progresso, guardar e retirar.
+- Caixinhas ganharam menu próprio na barra inferior, com total guardado e edição de caixinha.

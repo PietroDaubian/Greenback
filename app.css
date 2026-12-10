@@ -288,3 +288,4 @@ html.hv #lim-list .cat div span+span{filter:blur(9px)}
 .box-actions{display:grid;grid-template-columns:1fr auto auto;gap:8px;margin-top:8px}
 .box-actions .add{padding:10px 14px}
 html.hv #box-list .cat div span+span{filter:blur(9px)}
+.card[data-tab="boxes"]{margin-bottom:14px}

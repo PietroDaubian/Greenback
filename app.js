@@ -20,6 +20,11 @@ function saveBoxes(){try{localStorage.setItem(KEY+"-boxes",JSON.stringify(BOXES)
 function renderBoxes(){
   var el=$("box-list");if(!el)return;
   var en=window.LANG==="en";
+  var tot=$("box-total");
+  if(tot){
+    var ts=BOXES.reduce(function(a,b){return a+b.saved},0),tt2=BOXES.reduce(function(a,b){return a+b.target},0);
+    tot.innerHTML=BOXES.length?"<div class='goal-result good' style='margin:0 0 14px'><strong>"+(en?"Total saved: ":"Total guardado: ")+brl(ts)+"</strong><p>"+(en?"of ":"de ")+brl(tt2)+(en?" across ":" em ")+BOXES.length+(en?" box(es).":" caixinha(s).")+"</p></div>":"";
+  }
   if(!BOXES.length){el.innerHTML="<p class='empty'>"+(en?"No savings boxes yet. Create one below.":"Nenhuma caixinha ainda. Crie a primeira abaixo.")+"</p>";return}
   el.innerHTML=BOXES.map(function(b){
     var pct=b.target>0?Math.min(100,Math.round(b.saved/b.target*100)):0;
@@ -27,7 +32,7 @@ function renderBoxes(){
     var msg=left<=0?(en?"Goal reached!":"Meta alcançada!"):(en?"left ":"faltam ")+brl(left);
     return "<div class='cat lim'><div><span>"+esc(b.name)+"</span><span>"+brl(b.saved)+" / "+brl(b.target)+" ("+pct+"%)</span></div>"+
       "<div class='bar'><i style='width:"+pct+"%'></i></div>"+
-      "<div class='lim-row'><small>"+msg+"</small><button type='button' data-box-del='"+b.id+"' aria-label='Excluir caixinha "+esc(b.name)+"'>×</button></div>"+
+      "<div class='lim-row'><small>"+msg+"</small><span><button type='button' data-box-edit='"+b.id+"' aria-label='Editar caixinha "+esc(b.name)+"'>✎</button><button type='button' data-box-del='"+b.id+"' aria-label='Excluir caixinha "+esc(b.name)+"'>×</button></span></div>"+
       "<div class='box-actions'><input type='number' min='0' step='0.01' inputmode='decimal' placeholder='R$' data-box-amt='"+b.id+"' aria-label='Valor'>"+
       "<button type='button' class='add alt' data-box-add='"+b.id+"'>"+(en?"Save":"Guardar")+"</button>"+
       "<button type='button' class='add alt' data-box-out='"+b.id+"'>"+(en?"Withdraw":"Retirar")+"</button></div></div>";
@@ -280,16 +285,34 @@ $("lim-list").addEventListener("click",function(e){
   var b=e.target.closest("[data-lim-del]");if(!b)return;
   delete LIMITS[b.getAttribute("data-lim-del")];saveLimits();render();
 });
+var boxEditId=null;
 $("box-create").onclick=function(){
   var name=$("box-name").value.trim(),target=parseFloat($("box-target").value),saved=parseFloat($("box-saved").value)||0;
   if(!name||!(target>0))return;
-  BOXES.push({id:Date.now(),name:name,target:target,saved:Math.max(0,saved)});
+  if(boxEditId){
+    BOXES.forEach(function(b){if(b.id==boxEditId){b.name=name;b.target=target;b.saved=Math.max(0,saved)}});
+    boxEditId=null;
+    $("box-form-title").textContent=window.LANG==="en"?"New savings box":"Nova caixinha";
+    $("box-create").textContent=window.LANG==="en"?"Create savings box":"Criar caixinha";
+  }else{
+    BOXES.push({id:Date.now(),name:name,target:target,saved:Math.max(0,saved)});
+  }
   saveBoxes();
   $("box-name").value="";$("box-target").value="";$("box-saved").value="";
   render();
 };
 $("box-list").addEventListener("click",function(e){
-  var del=e.target.closest("[data-box-del]"),add=e.target.closest("[data-box-add]"),out=e.target.closest("[data-box-out]");
+  var del=e.target.closest("[data-box-del]"),add=e.target.closest("[data-box-add]"),out=e.target.closest("[data-box-out]"),ed=e.target.closest("[data-box-edit]");
+  if(ed){
+    var b0=null;BOXES.forEach(function(b){if(b.id==ed.getAttribute("data-box-edit"))b0=b});
+    if(!b0)return;
+    boxEditId=b0.id;
+    $("box-name").value=b0.name;$("box-target").value=b0.target;$("box-saved").value=b0.saved;
+    $("box-form-title").textContent=window.LANG==="en"?"Edit savings box":"Editar caixinha";
+    $("box-create").textContent=window.LANG==="en"?"Save changes":"Salvar alterações";
+    $("box-name").scrollIntoView({behavior:"smooth",block:"center"});
+    return;
+  }
   if(del){BOXES=BOXES.filter(function(b){return b.id!=del.getAttribute("data-box-del")});saveBoxes();render();return}
   var btn=add||out;if(!btn)return;
   var id=btn.getAttribute(add?"data-box-add":"data-box-out");
