@@ -55,6 +55,9 @@ $("addcat").onclick=function(){
 $("ncat").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();$("addcat").click()}};
 function setTipo(t){tipo=t;$("tOut").className=t==="out"?"on out":"";$("tIn").className=t==="in"?"on in":"";fillCats()}
 Array.prototype.forEach.call(document.querySelectorAll("[data-quick]"),function(b){b.onclick=function(){var q=b.getAttribute("data-quick").split("|");setTipo("out");$("desc").value=q[0];fillCats(q[1]);$("val").focus()}});
+$("cat").addEventListener("change",function(){
+  if(!editingId)$("f-rec").value=(($("cat").value==="Assinaturas"&&tipo==="out")||($("cat").value==="Salário"&&tipo==="in"))?"mensal":"unica";
+});
 $("tOut").onclick=function(){setTipo("out")};
 $("tIn").onclick=function(){setTipo("in")};
 $("prev").onclick=function(){cur.setMonth(cur.getMonth()-1);render()};
@@ -66,19 +69,25 @@ function addMonthsISO(iso,n){
   var last=new Date(y,m+1,0).getDate();
   return y+"-"+String(m+1).padStart(2,"0")+"-"+String(Math.min(d,last)).padStart(2,"0");
 }
-function isRec(x){return x&&((x.t==="out"&&x.c==="Assinaturas")||(x.t==="in"&&x.c==="Salário"))}
+function recType(x){
+  if(!x)return "unica";
+  if(x.recur==="mensal"||x.recur==="anual"||x.recur==="unica")return x.recur;
+  return ((x.t==="out"&&x.c==="Assinaturas")||(x.t==="in"&&x.c==="Salário"))?"mensal":"unica";
+}
+function isRec(x){return recType(x)!=="unica"}
 function isSub(x){return isRec(x)}
 function ensureSubCopies(src){
   if(!isRec(src))return 0;
   src.sub=1;src.subId=src.subId||src.id;src.subDone=1;
   var key=(src.d||"").trim().toLowerCase()+"|"+src.c,added=0;
-  for(var i=1;i<=12;i++){
-    var dt=addMonthsISO(src.dt,i),mk=dt.slice(0,7);
+  var step=recType(src)==="anual"?12:1,count=recType(src)==="anual"?5:12;
+  for(var i=1;i<=count;i++){
+    var dt=addMonthsISO(src.dt,i*step),mk=dt.slice(0,7);
     var exists=tx.some(function(x){return isRec(x)&&x.t===src.t&&x.dt.slice(0,7)===mk&&((x.subId&&x.subId===src.subId)||((x.d||"").trim().toLowerCase()+"|"+x.c)===key)});
     if(exists)continue;
     var id=src.id*100+i;
     while(tx.some(function(x){return x.id===id}))id++;
-    tx.push({id:id,t:src.t,d:src.d,v:src.v,c:src.c,dt:dt,sub:1,subCopy:1,subId:src.subId});
+    tx.push({id:id,t:src.t,d:src.d,v:src.v,c:src.c,dt:dt,recur:recType(src),sub:1,subCopy:1,subId:src.subId});
     added++;
   }
   return added;
@@ -89,7 +98,7 @@ function backfillSubs(){
   if(!sources.length)return;
   var seen={},changed=false;
   sources.forEach(function(src){
-    var key=src.t+"|"+(src.d||"").trim().toLowerCase()+"|"+src.c;
+    var key=src.t+"|"+recType(src)+"|"+(src.d||"").trim().toLowerCase()+"|"+src.c;
     if(seen[key]){src.sub=1;src.subId=src.subId||src.id;src.subDone=1;changed=true;return}
     seen[key]=1;
     ensureSubCopies(src);
@@ -113,6 +122,7 @@ function startEdit(id){
   $("desc").value=x.d;$("val").value=x.v;$("dt").value=x.dt;
   fillCats(x.c);
   $("f-inst").value="1";$("f-inst").disabled=true;
+  $("f-rec").value=recType(x);
   $("lanc").textContent="Editar movimentação";
   $("f-submit").textContent="Salvar alterações";
   $("cancel-edit").hidden=false;
@@ -130,12 +140,13 @@ $("f").onsubmit=function(e){
     var item=tx.filter(function(z){return z.id===editingId})[0];
     if(item){
       var wasRec=isRec(item),sid=item.subId,fromMonth=item.dt.slice(0,7);
-      item.t=tipo;item.d=desc;item.v=v;item.c=cat;item.dt=dt;
+      item.t=tipo;item.d=desc;item.v=v;item.c=cat;item.dt=dt;item.recur=$("f-rec").value;
       if(wasRec&&sid&&isRec(item)){
         tx.forEach(function(z){
           if(z.subId===sid&&z.id!==item.id&&z.dt.slice(0,7)>=fromMonth){z.d=desc;z.v=v;z.c=cat}
         });
-      }else if(isRec(item)&&!item.subId){
+      }else if(isRec(item)){
+        if(!item.subId)item.subDone=0;
         ensureSubCopies(item);
       }
     }
@@ -149,7 +160,7 @@ $("f").onsubmit=function(e){
         tx.push({id:base+i,t:"out",d:desc+" ("+(i+1)+"/"+inst+")",v:val,c:cat,dt:addMonthsISO(dt,i),instId:base,instN:i+1,instTotal:inst});
       }
     }else{
-      var item2={id:base,t:tipo,d:desc,v:v,c:cat,dt:dt};
+      var item2={id:base,t:tipo,d:desc,v:v,c:cat,dt:dt,recur:$("f-rec").value};
       tx.push(item2);
       if(isRec(item2))ensureSubCopies(item2);
     }
@@ -157,7 +168,7 @@ $("f").onsubmit=function(e){
   save();
   var m=dt.slice(0,7);
   cur=new Date(m+"-01T12:00:00");
-  $("desc").value="";$("val").value="";$("f-inst").value="1";
+  $("desc").value="";$("val").value="";$("f-inst").value="1";$("f-rec").value="unica";
   render();$("desc").focus();
 };
 
@@ -592,7 +603,7 @@ function GBclean(d){
   var re=/^\d{4}-\d{2}-\d{2}$/,str=function(v,n){return typeof v==='string'?v.slice(0,n):''},num=function(v){return typeof v==='number'&&isFinite(v)};
   (Array.isArray(d.tx)?d.tx:[]).slice(0,50000).forEach(function(x){
     if(x&&num(x.id)&&num(x.v)&&x.v>0&&x.v<1e12&&(x.t==='in'||x.t==='out')&&typeof x.dt==='string'&&re.test(x.dt))var y={id:x.id,t:x.t,d:str(x.d,120),v:x.v,c:str(x.c,60),dt:x.dt};
-      if(x.sub)y.sub=1;if(x.subCopy)y.subCopy=1;if(x.subDone)y.subDone=1;if(num(x.subId))y.subId=x.subId;if(num(x.instId))y.instId=x.instId;if(num(x.instN))y.instN=x.instN;if(num(x.instTotal))y.instTotal=x.instTotal;
+      if(x.recur==="mensal"||x.recur==="anual"||x.recur==="unica")y.recur=x.recur;if(x.sub)y.sub=1;if(x.subCopy)y.subCopy=1;if(x.subDone)y.subDone=1;if(num(x.subId))y.subId=x.subId;if(num(x.instId))y.instId=x.instId;if(num(x.instN))y.instN=x.instN;if(num(x.instTotal))y.instTotal=x.instTotal;
       o.tx.push(y);
   });
   (Array.isArray(d.bills)?d.bills:[]).slice(0,5000).forEach(function(x){

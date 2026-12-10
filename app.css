@@ -289,3 +289,7 @@ html.hv #lim-list .cat div span+span{filter:blur(9px)}
 .box-actions .add{padding:10px 14px}
 html.hv #box-list .cat div span+span{filter:blur(9px)}
 .card[data-tab="boxes"]{margin-bottom:14px}
+.hint{color:var(--mute);font-size:.88rem;margin:-6px 0 12px;line-height:1.45}
+details.more{border-top:1px solid var(--line);padding-top:10px}
+details.more summary{cursor:pointer;font-weight:700;color:var(--mute);font-size:.92rem;padding:4px 0}
+details.more .full{margin-top:10px}

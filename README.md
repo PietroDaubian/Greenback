@@ -31,3 +31,6 @@ Se algum arquivo faltar no GitHub, o app mostra um aviso amarelo no topo.
 - Editar lançamentos; salário repete todo mês e editar o valor vale daquele mês em diante (promoção ou redução); compras parceladas; limites por categoria com alerta; histórico de metas de fechamento.
 - Parcelamento até 60x e Caixinhas para guardar dinheiro para uma compra específica, com progresso, guardar e retirar.
 - Caixinhas ganharam menu próprio na barra inferior, com total guardado e edição de caixinha.
+- Lançar ganhou tipo de cobrança: única, mensal (repete 12 meses) ou anual (repete 5 anos). Assinaturas e salário já vêm como mensal.
+- Menus mais intuitivos: explicação curta em linguagem simples em cada cartão e guia “Como começar” para quem ainda não lançou nada.
+- Menus simplificados sem explicações: Lançar mostra só o essencial (parcelas, cobrança e nova categoria em “Mais opções”) e a Economia esconde o avançado. Indicadores e gráficos de taxas atualizam sozinhos a cada 15 minutos e ao voltar para o app.

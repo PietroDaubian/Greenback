@@ -140,7 +140,7 @@ function showInd(state){
   if(sel&&i12)h+=card('Juro real',pc(((1+sel.v/100)/(1+i12.v/100)-1)*100),'Selic descontada a inflação');
   if(i12)h+=card('Poder de compra',brl(100*(1+i12.v/100)),'R$ 100 de 12 meses atrás, corrigidos pelo IPCA');
   $('ind').innerHTML=h;
-  setT('indst',state===false?(IND?'Sem conexão. Mostrando os últimos dados salvos.':'Não foi possível carregar os indicadores. Verifique a conexão.'):state==='part'?'Alguns indicadores não puderam ser carregados.':'Fonte: Banco Central do Brasil (SGS).');
+  setT('indst',state===false?(IND?'Sem conexão. Mostrando os últimos dados salvos.':'Não foi possível carregar os indicadores. Verifique a conexão.'):state==='part'?'Alguns indicadores não puderam ser carregados.':'Fonte: Banco Central do Brasil. Atualiza sozinho'+(IND&&IND.ts?' • última atualização às '+new Date(IND.ts).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'')+'.');
   var ip=(I.ipcam||[]).slice(-12);
   if(ip.length)bars($('ec-ipca'),ip.map(function(o){return new Date(o.d).toLocaleDateString('pt-BR',{month:'short'})}),[{n:'IPCA',c:'var(--in)',v:ip.map(function(o){return o.v})}]);
   else $('ec-ipca').innerHTML=ld('Gráfico indisponível no momento.');
@@ -154,7 +154,7 @@ function showInd(state){
   calcSim();calcCmp();
 }
 async function loadInd(force){
-  if(!force&&IND&&IND.ts&&IND.selic&&IND.cdi&&IND.ipcam&&IND.ipca12&&Date.now()-IND.ts<36e5){showInd(true);return}
+  if(!force&&IND&&IND.ts&&IND.selic&&IND.cdi&&IND.ipcam&&IND.ipca12&&Date.now()-IND.ts<9e5){showInd(true);return}
   setT('indst','Atualizando indicadores...');
   var t0=new Date(),f0=new Date(t0.getFullYear()-1,t0.getMonth(),t0.getDate()),ks=[['selic',432,[dmy(f0),dmy(t0)]],['cdi',4389,1],['ipcam',433,13],['ipca12',13522,1]];
   var res=await Promise.all(ks.map(function(k){return sgs(k[1],k[2]).catch(function(){return null})})),o={ts:Date.now()},ok=0;
@@ -219,6 +219,9 @@ $('ssel').onclick=function(){var s=last((IND||{}).selic);if(s){$('sr').value=s.v
 /* ---- integração ---- */
 var _r=window.render;window.render=function(){_r();renderCharts()};
 var _s=window.showTab;window.showTab=function(n){_s(n);if(n==='charts'){renderCharts();loadFx(false)}if(n==='econ')loadInd(false)};
-window.GBloc=function(){calcFx();if(FX.ts){showFx()}if(IND){showInd(true)}else{calcSim();calcCmp()}};
+window.GBloc=function(){calcFx();if(FX.ts){showFx()}if(IND){showInd(true)}else{calcSim();calcCmp()}
+/* atualização automática das taxas e gráficos */
+setInterval(function(){loadInd(false);loadFx(false)},9e5);
+document.addEventListener('visibilitychange',function(){if(!document.hidden){loadInd(false);loadFx(false)}});};
 if(IND){showInd(true)}else{calcSim();calcCmp()}
 })();
