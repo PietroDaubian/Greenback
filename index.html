@@ -193,7 +193,7 @@
   <input id="buy-name" maxlength="50" placeholder="Ex.: Tênis novo">
   <div class="pro-fields">
     <div><label for="buy-price">Preço total (R$)</label><input id="buy-price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="499,90"></div>
-    <div><label for="buy-inst">Parcelas</label><select id="buy-inst"><option value="1">À vista</option><option value="2">2x</option><option value="3">3x</option><option value="6">6x</option><option value="10">10x</option><option value="12">12x</option></select></div>
+    <div><label for="buy-inst">Parcelas</label><select id="buy-inst"><option value="1">À vista</option><option value="2">2x</option><option value="3">3x</option><option value="4">4x</option><option value="5">5x</option><option value="6">6x</option><option value="7">7x</option><option value="8">8x</option><option value="9">9x</option><option value="10">10x</option><option value="11">11x</option><option value="12">12x</option><option value="13">13x</option><option value="14">14x</option><option value="15">15x</option><option value="16">16x</option><option value="17">17x</option><option value="18">18x</option><option value="19">19x</option><option value="20">20x</option><option value="21">21x</option><option value="22">22x</option><option value="23">23x</option><option value="24">24x</option><option value="30">30x</option><option value="36">36x</option><option value="48">48x</option><option value="60">60x</option></select></div>
     <div><label for="save-goal">Quero guardar por mês (R$)</label><input id="save-goal" type="number" min="0" step="0.01" inputmode="decimal" placeholder="300"></div>
   </div>
   <div id="buy-result" class="buy-result" aria-live="polite"></div>
@@ -202,8 +202,28 @@
 <section class="card forecast-card" data-tab="home">
   <h2>Previsão do mês</h2>
   <div id="forecast"></div>
+  <h3 class="pro-sub">Meta de fechamento</h3>
+  <label for="end-goal">Quero terminar o mês com (R$)</label>
+  <input id="end-goal" type="number" min="0" step="0.01" inputmode="decimal" placeholder="300">
+  <div id="goal-result" class="buy-result" aria-live="polite"></div>
+  <button type="button" class="add alt" id="goal-invest" style="margin-top:12px;width:100%">Calcular investimento da sobra</button>
+  <div id="goal-history" style="margin-top:14px"></div>
   <h3 class="pro-sub">Radar de recorrências</h3>
   <div id="radar"></div>
+</section>
+
+<section class="card forecast-card" data-tab="home">
+  <h2>Caixinhas</h2>
+  <p class="empty" style="margin:-6px 0 12px">Guarde dinheiro para algo específico que você quer comprar.</p>
+  <div id="box-list"></div>
+  <h3 class="pro-sub">Nova caixinha</h3>
+  <label for="box-name">Para o que você quer guardar?</label>
+  <input id="box-name" maxlength="50" placeholder="Ex.: Celular novo">
+  <div class="pro-fields">
+    <div><label for="box-target">Quanto custa? (R$)</label><input id="box-target" type="number" min="0" step="0.01" inputmode="decimal" placeholder="1500"></div>
+    <div><label for="box-saved">Já guardado (R$)</label><input id="box-saved" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></div>
+  </div>
+  <button type="button" class="add" id="box-create" style="margin-top:12px;width:100%">Criar caixinha</button>
 </section>
 
 <div class="grid">
@@ -224,16 +244,26 @@
       </div></div>
       <div><label for="val">Valor (R$)</label><input id="val" type="number" step="0.01" min="0.01" required inputmode="decimal"></div>
       <div><label for="dt">Data</label><input id="dt" type="date" lang="pt-BR" required></div>
+      <div class="full"><label for="f-inst">Parcelas (só para despesas)</label><select id="f-inst"><option value="1">À vista</option><option value="2">2x</option><option value="3">3x</option><option value="4">4x</option><option value="5">5x</option><option value="6">6x</option><option value="7">7x</option><option value="8">8x</option><option value="9">9x</option><option value="10">10x</option><option value="11">11x</option><option value="12">12x</option><option value="13">13x</option><option value="14">14x</option><option value="15">15x</option><option value="16">16x</option><option value="17">17x</option><option value="18">18x</option><option value="19">19x</option><option value="20">20x</option><option value="21">21x</option><option value="22">22x</option><option value="23">23x</option><option value="24">24x</option><option value="30">30x</option><option value="36">36x</option><option value="48">48x</option><option value="60">60x</option></select></div>
       <div class="full"><label for="cat">Categoria</label><select id="cat"></select></div>
-      <p class="empty full" style="margin:-4px 0 0;font-size:.82rem">Despesas na categoria Assinaturas repetem automaticamente nos próximos 12 meses. As outras ficam só no mês escolhido.</p>
+      <p class="empty full" style="margin:-4px 0 0;font-size:.82rem">Assinaturas e salário repetem automaticamente nos próximos 12 meses. Se parcelar, informe o valor total: divido nas parcelas dos meses seguintes.</p>
+      <p class="empty full" id="edit-note" style="margin:-4px 0 0;font-size:.82rem" hidden>Ao editar salário ou assinatura, o novo valor vale deste mês em diante. Os meses anteriores não mudam.</p>
       <div class="full"><label for="ncat">Criar categoria própria (vale para o tipo selecionado acima)</label><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="ncat" maxlength="30" placeholder="Ex.: Churrasco" style="flex:1"><button type="button" id="addcat" class="add" style="white-space:nowrap">Criar categoria</button><button type="button" id="delcat" class="add" style="white-space:nowrap;background:var(--out);color:#fff" hidden>Excluir categoria selecionada</button></div></div>
-      <button class="add full" type="submit">Adicionar</button>
+      <button class="add full" type="submit" id="f-submit">Adicionar</button>
+      <button class="add alt full" type="button" id="cancel-edit" hidden>Cancelar edição</button>
     </form>
   </section>
 
   <section class="card">
     <h2>Despesas por categoria</h2>
     <div id="cats"></div>
+    <h3 class="pro-sub">Limites por categoria</h3>
+    <div style="display:grid;grid-template-columns:1fr 110px;gap:8px">
+      <select id="lim-cat" aria-label="Categoria do limite"></select>
+      <input id="lim-val" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Limite R$" aria-label="Valor do limite">
+    </div>
+    <button type="button" class="add alt" id="lim-save" style="margin-top:10px;width:100%">Salvar limite</button>
+    <div id="lim-list" style="margin-top:12px"></div>
   </section>
 </div>
 

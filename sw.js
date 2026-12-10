@@ -1,4 +1,4 @@
-const CACHE = "greenback-v20";
+const CACHE = "greenback-v26";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png",
   "./firebase-config.js", "./app.css", "./lang-pt-BR.js", "./lang-en.js",
   "./boot.js", "./app.js", "./economia.js", "./i18n.js", "./security.js", "./auth.js", "./sw-register.js"];

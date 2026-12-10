@@ -272,3 +272,19 @@ html.gb-ok .needfiles{display:none}
 .metric{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-top:1px solid var(--line)}.metric:first-child{border-top:0}.metric span{color:var(--mute)}.metric b{text-align:right;font-variant-numeric:tabular-nums}.radar-item{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}.radar-item small{display:block;color:var(--mute)}
 @media(max-width:720px){.pro-head{display:block}.pro-head p{text-align:left;margin-top:6px}}
 html.hv .pro-card .buy-result,html.hv .forecast-card .metric b,html.hv .forecast-card .radar-item b{filter:blur(8px)}
+
+.add:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.cat.lim .bar i{background:var(--in)}
+.cat.lim.warn .bar i{background:#d99a00}
+.cat.lim.over .bar i{background:var(--out)}
+.lim-row{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
+.lim-row small{color:var(--mute)}
+.lim-row button{background:none;border:0;color:var(--mute);font-size:1rem;cursor:pointer;padding:2px 6px}
+.goal-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.goal-chip{border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-size:.82rem;text-transform:capitalize}
+.goal-chip.hit{border-color:var(--in);color:var(--in)}
+.goal-chip.miss{border-color:var(--out);color:var(--out)}
+html.hv #lim-list .cat div span+span{filter:blur(9px)}
+.box-actions{display:grid;grid-template-columns:1fr auto auto;gap:8px;margin-top:8px}
+.box-actions .add{padding:10px 14px}
+html.hv #box-list .cat div span+span{filter:blur(9px)}

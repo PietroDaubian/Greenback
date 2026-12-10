@@ -10,14 +10,14 @@
   var app=N.initializeApp(window.FIREBASE_CONFIG),auth=A.getAuth(app),db=F.getFirestore(app);
   var user=null,quiet=false,timer=null,html=document.documentElement;
   function st(t){q("syncst").textContent=t}
-  function snap(){return {tx:window.tx,cats:window.CUS,cfg:window.CFG,bills:window.BILLS}}
+  function snap(){return {tx:window.tx,cats:window.CUS,cfg:window.CFG,bills:window.BILLS,limits:window.LIMITS,boxes:window.BOXES}}
   function ts(){return +localStorage.getItem(window.KEY+"-ts")||0}
   function refresh(){fillCats();render();renderInv();renderCal();q("fech").value=window.CFG.f||"";q("venc").value=window.CFG.v||""}
-  function blank(){window.tx=[];window.CUS={out:[],in:[]};window.CFG={f:0,v:0};window.BILLS=[]}
-  function persist(){save();saveX();try{localStorage.setItem(window.KEY+"-cats",JSON.stringify(window.CUS))}catch(e){}}
+  function blank(){window.tx=[];window.CUS={out:[],in:[]};window.CFG={f:0,v:0};window.BILLS=[];window.LIMITS={};window.BOXES=[]}
+  function persist(){save();saveX();try{localStorage.setItem(window.KEY+"-cats",JSON.stringify(window.CUS));localStorage.setItem(window.KEY+"-limits",JSON.stringify(window.LIMITS||{}));localStorage.setItem(window.KEY+"-boxes",JSON.stringify(window.BOXES||[]))}catch(e){}}
   function apply(d,t){
     quiet=true;
-    var c=window.GBclean(d);window.tx=c.tx;window.CUS=c.cats;window.CFG=c.cfg;window.BILLS=c.bills;
+    var c=window.GBclean(d);window.tx=c.tx;window.CUS=c.cats;window.CFG=c.cfg;window.BILLS=c.bills;window.LIMITS=c.limits||{};window.BOXES=c.boxes||[];
     persist();
     localStorage.setItem(window.KEY+"-ts",String(t));
     refresh();

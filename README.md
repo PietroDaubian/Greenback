@@ -25,3 +25,8 @@ Se algum arquivo faltar no GitHub, o app mostra um aviso amarelo no topo.
 - Copiloto financeiro PRO: “Posso comprar isso?”, previsão de fechamento do mês e radar de recorrências/assinaturas.
 - Despesas na categoria Assinaturas repetem automaticamente nos próximos 12 meses; as demais ficam só no mês escolhido.
 - Copiloto financeiro e Previsão do mês separados em cartões independentes na tela inicial.
+- Previsão do mês mais clara: mostra já gasto, ritmo diário variável e despesas fixas; fixas entram uma vez só na projeção.
+- Previsão do mês sem lógica de gasto por dia: usa só receitas e despesas já lançadas, menos contas agendadas a pagar.
+- Meta de fechamento: informa quanto falta ou sobra para terminar o mês com o valor desejado e leva a sobra ao simulador de investimentos.
+- Editar lançamentos; salário repete todo mês e editar o valor vale daquele mês em diante (promoção ou redução); compras parceladas; limites por categoria com alerta; histórico de metas de fechamento.
+- Parcelamento até 60x e Caixinhas para guardar dinheiro para uma compra específica, com progresso, guardar e retirar.

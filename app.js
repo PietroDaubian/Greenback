@@ -11,6 +11,28 @@ var brl=function(n){return n.toLocaleString("pt-BR",{style:"currency",currency:"
 function ym(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
 var CUS={out:[],in:[]};
 try{var cs=localStorage.getItem(KEY+"-cats");if(cs){var co=JSON.parse(cs);if(co&&co.out&&co.in)CUS=co}}catch(e){}
+var LIMITS={};
+try{var ls0=localStorage.getItem(KEY+"-limits");if(ls0)LIMITS=JSON.parse(ls0)||{}}catch(e){}
+function saveLimits(){try{localStorage.setItem(KEY+"-limits",JSON.stringify(LIMITS))}catch(e){}}
+var BOXES=[];
+try{var bx0=localStorage.getItem(KEY+"-boxes");if(bx0)BOXES=JSON.parse(bx0)||[]}catch(e){}
+function saveBoxes(){try{localStorage.setItem(KEY+"-boxes",JSON.stringify(BOXES))}catch(e){}}
+function renderBoxes(){
+  var el=$("box-list");if(!el)return;
+  var en=window.LANG==="en";
+  if(!BOXES.length){el.innerHTML="<p class='empty'>"+(en?"No savings boxes yet. Create one below.":"Nenhuma caixinha ainda. Crie a primeira abaixo.")+"</p>";return}
+  el.innerHTML=BOXES.map(function(b){
+    var pct=b.target>0?Math.min(100,Math.round(b.saved/b.target*100)):0;
+    var left=Math.max(0,b.target-b.saved);
+    var msg=left<=0?(en?"Goal reached!":"Meta alcançada!"):(en?"left ":"faltam ")+brl(left);
+    return "<div class='cat lim'><div><span>"+esc(b.name)+"</span><span>"+brl(b.saved)+" / "+brl(b.target)+" ("+pct+"%)</span></div>"+
+      "<div class='bar'><i style='width:"+pct+"%'></i></div>"+
+      "<div class='lim-row'><small>"+msg+"</small><button type='button' data-box-del='"+b.id+"' aria-label='Excluir caixinha "+esc(b.name)+"'>×</button></div>"+
+      "<div class='box-actions'><input type='number' min='0' step='0.01' inputmode='decimal' placeholder='R$' data-box-amt='"+b.id+"' aria-label='Valor'>"+
+      "<button type='button' class='add alt' data-box-add='"+b.id+"'>"+(en?"Save":"Guardar")+"</button>"+
+      "<button type='button' class='add alt' data-box-out='"+b.id+"'>"+(en?"Withdraw":"Retirar")+"</button></div></div>";
+  }).join("");
+}
 function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
 function fillCats(sel){
   var sl=$("cat");sl.innerHTML="";
@@ -39,29 +61,30 @@ function addMonthsISO(iso,n){
   var last=new Date(y,m+1,0).getDate();
   return y+"-"+String(m+1).padStart(2,"0")+"-"+String(Math.min(d,last)).padStart(2,"0");
 }
-function isSub(x){return x&&x.t==="out"&&x.c==="Assinaturas"}
+function isRec(x){return x&&((x.t==="out"&&x.c==="Assinaturas")||(x.t==="in"&&x.c==="Salário"))}
+function isSub(x){return isRec(x)}
 function ensureSubCopies(src){
-  if(!isSub(src))return 0;
+  if(!isRec(src))return 0;
   src.sub=1;src.subId=src.subId||src.id;src.subDone=1;
   var key=(src.d||"").trim().toLowerCase()+"|"+src.c,added=0;
   for(var i=1;i<=12;i++){
     var dt=addMonthsISO(src.dt,i),mk=dt.slice(0,7);
-    var exists=tx.some(function(x){return isSub(x)&&x.dt.slice(0,7)===mk&&((x.subId&&x.subId===src.subId)||((x.d||"").trim().toLowerCase()+"|"+x.c)===key)});
+    var exists=tx.some(function(x){return isRec(x)&&x.t===src.t&&x.dt.slice(0,7)===mk&&((x.subId&&x.subId===src.subId)||((x.d||"").trim().toLowerCase()+"|"+x.c)===key)});
     if(exists)continue;
     var id=src.id*100+i;
     while(tx.some(function(x){return x.id===id}))id++;
-    tx.push({id:id,t:"out",d:src.d,v:src.v,c:src.c,dt:dt,sub:1,subCopy:1,subId:src.subId});
+    tx.push({id:id,t:src.t,d:src.d,v:src.v,c:src.c,dt:dt,sub:1,subCopy:1,subId:src.subId});
     added++;
   }
   return added;
 }
 function backfillSubs(){
-  var sources=tx.filter(function(x){return isSub(x)&&!x.subCopy&&!x.subDone})
+  var sources=tx.filter(function(x){return isRec(x)&&!x.subCopy&&!x.subDone})
     .sort(function(a,b){return b.dt.localeCompare(a.dt)||b.id-a.id});
   if(!sources.length)return;
   var seen={},changed=false;
   sources.forEach(function(src){
-    var key=(src.d||"").trim().toLowerCase()+"|"+src.c;
+    var key=src.t+"|"+(src.d||"").trim().toLowerCase()+"|"+src.c;
     if(seen[key]){src.sub=1;src.subId=src.subId||src.id;src.subDone=1;changed=true;return}
     seen[key]=1;
     ensureSubCopies(src);
@@ -69,17 +92,67 @@ function backfillSubs(){
   });
   if(changed)save();
 }
+var editingId=null;
+function endEdit(){
+  editingId=null;
+  $("lanc").textContent="Nova movimentação";
+  $("f-submit").textContent="Adicionar";
+  $("cancel-edit").hidden=true;
+  $("edit-note").hidden=true;
+  $("f-inst").disabled=false;
+}
+function startEdit(id){
+  var x=tx.filter(function(z){return z.id===id})[0];if(!x)return;
+  editingId=id;
+  setTipo(x.t);
+  $("desc").value=x.d;$("val").value=x.v;$("dt").value=x.dt;
+  fillCats(x.c);
+  $("f-inst").value="1";$("f-inst").disabled=true;
+  $("lanc").textContent="Editar movimentação";
+  $("f-submit").textContent="Salvar alterações";
+  $("cancel-edit").hidden=false;
+  $("edit-note").hidden=!isRec(x);
+  showTab("add");
+  $("val").focus();
+}
+$("cancel-edit").onclick=function(){endEdit();$("desc").value="";$("val").value="";render()};
 $("f").onsubmit=function(e){
   e.preventDefault();
   var v=parseFloat($("val").value);
   if(!(v>0))return;
-  var item={id:Date.now(),t:tipo,d:$("desc").value.trim(),v:v,c:$("cat").value,dt:$("dt").value};
-  tx.push(item);
-  if(isSub(item))ensureSubCopies(item);
+  var desc=$("desc").value.trim(),cat=$("cat").value,dt=$("dt").value;
+  if(editingId){
+    var item=tx.filter(function(z){return z.id===editingId})[0];
+    if(item){
+      var wasRec=isRec(item),sid=item.subId,fromMonth=item.dt.slice(0,7);
+      item.t=tipo;item.d=desc;item.v=v;item.c=cat;item.dt=dt;
+      if(wasRec&&sid&&isRec(item)){
+        tx.forEach(function(z){
+          if(z.subId===sid&&z.id!==item.id&&z.dt.slice(0,7)>=fromMonth){z.d=desc;z.v=v;z.c=cat}
+        });
+      }else if(isRec(item)&&!item.subId){
+        ensureSubCopies(item);
+      }
+    }
+    endEdit();
+  }else{
+    var inst=tipo==="out"?(parseInt($("f-inst").value)||1):1,base=Date.now();
+    if(inst>1){
+      var per=Math.round(v/inst*100)/100;
+      for(var i=0;i<inst;i++){
+        var val=i===inst-1?Math.round((v-per*(inst-1))*100)/100:per;
+        tx.push({id:base+i,t:"out",d:desc+" ("+(i+1)+"/"+inst+")",v:val,c:cat,dt:addMonthsISO(dt,i),instId:base,instN:i+1,instTotal:inst});
+      }
+    }else{
+      var item2={id:base,t:tipo,d:desc,v:v,c:cat,dt:dt};
+      tx.push(item2);
+      if(isRec(item2))ensureSubCopies(item2);
+    }
+  }
   save();
-  var m=$("dt").value.slice(0,7);
+  var m=dt.slice(0,7);
   cur=new Date(m+"-01T12:00:00");
-  $("desc").value="";$("val").value="";
+  $("desc").value="";$("val").value="";$("f-inst").value="1";
   render();$("desc").focus();
 };
 
@@ -100,16 +173,55 @@ function renderPro(rec,des,m){
       "<p>"+(en?"After scheduled bills and your savings goal, ":"Depois das contas agendadas e da sua meta, ")+(after>=0?(en?"you would still have ":"ainda sobrariam ")+brl(after):(en?"you would be short ":"faltariam ")+brl(Math.abs(after)))+".</p>"+
       "<p>"+(en?"It uses ":"Isso consome ")+Math.round(pct)+(en?"% of this month’s income. Invested at an illustrative 10% a year, the full price could earn about ":"% da receita do mês. Investido a 10% ao ano, só como ilustração, o preço total poderia render cerca de ")+brl(opp)+(en?" in 5 years.":" em 5 anos.")+"</p>";
   }
-  var now=new Date(),fc=$("forecast");
-  if(m===ym(now)){
-    var dim=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),elapsed=Math.max(1,now.getDate());
-    var projected=des/elapsed*dim,closing=rec-projected-pend;
-    fc.innerHTML="<div class='metric'><span>"+(en?"Projected expenses":"Despesas projetadas")+"</span><b>"+brl(projected)+"</b></div>"+
-      "<div class='metric'><span>"+(en?"Scheduled bills still due":"Contas agendadas a pagar")+"</span><b>"+brl(pend)+"</b></div>"+
-      "<div class='metric'><span>"+(en?"Projected month-end balance":"Saldo projetado no fim do mês")+"</span><b>"+brl(closing)+"</b></div>"+
-      "<p class='empty'>"+(closing>=0?(en?"At the current pace, you should finish the month in the green.":"No ritmo atual, você deve fechar o mês no verde."):(en?"At the current pace, the month may end in the red.":"No ritmo atual, o mês pode fechar no vermelho."))+"</p>";
+  var fc=$("forecast"),closing=rec-des-pend;
+  fc.innerHTML="<div class='metric'><span>"+(en?"Income entered":"Receitas lançadas")+"</span><b>"+brl(rec)+"</b></div>"+
+    "<div class='metric'><span>"+(en?"Expenses entered":"Despesas lançadas")+"</span><b>"+brl(des)+"</b></div>"+
+    "<div class='metric'><span>"+(en?"Scheduled bills still due":"Contas agendadas a pagar")+"</span><b>"+brl(pend)+"</b></div>"+
+    "<div class='metric'><span>"+(en?"Expected balance":"Saldo previsto")+"</span><b>"+brl(closing)+"</b></div>"+
+    "<p class='empty'>"+(en?"Based only on what has already been entered for this month. Expenses and income not entered yet are not included.":"Baseado só no que já foi lançado neste mês. Despesas e receitas ainda não lançadas não entram na conta.")+"</p>";
+  var target=parseFloat($("end-goal").value),gr=$("goal-result");
+  window.GBsurplus=0;
+  if(isNaN(target)){
+    gr.className="buy-result";
+    gr.innerHTML="<strong>"+(en?"Set a month-end goal":"Defina uma meta de fechamento")+"</strong><p>"+(en?"Tell me how much you want left at month-end and I will show what needs to change.":"Me diga com quanto você quer terminar o mês e eu mostro o que precisa mudar.")+"</p>";
   }else{
-    fc.innerHTML="<div class='metric'><span>"+(en?"Month balance":"Saldo do mês")+"</span><b>"+brl(rec-des)+"</b></div><p class='empty'>"+(en?"Forecast appears for the current month.":"A previsão aparece no mês atual.")+"</p>";
+    var diff=closing-target;
+    if(diff>0){
+      window.GBsurplus=diff;
+      gr.className="buy-result good";
+      gr.innerHTML="<strong>"+(en?"Goal already covered":"Meta já coberta")+"</strong><p>"+(en?"You are ":"Você está ")+brl(diff)+(en?" above the goal. You can spend or invest up to that amount and still finish with ":" acima da meta. Pode gastar ou investir até esse valor e ainda terminar com ")+brl(target)+".</p>";
+    }else if(diff===0){
+      gr.className="buy-result good";
+      gr.innerHTML="<strong>"+(en?"Exactly on goal":"Exatamente na meta")+"</strong><p>"+(en?"With what is entered, you finish with ":"Com o que está lançado, você termina com ")+brl(target)+".</p>";
+    }else{
+      var need=-diff,ceiling=rec-pend-target;
+      gr.className="buy-result bad";
+      gr.innerHTML="<strong>"+(en?"You need ":"Faltam ")+brl(need)+(en?" more":"")+"</strong><p>"+(en?"To finish with ":"Para terminar com ")+brl(target)+(en?", cut ":" , corte ").replace(" ,",",")+brl(need)+(en?" from expenses, earn that much more, or combine both.":" das despesas, ganhe esse valor a mais, ou combine os dois.")+"</p>"+
+        "<p>"+(ceiling>=0?(en?"Your expense ceiling this month is ":"Seu teto de despesas neste mês é ")+brl(ceiling)+".":(en?"Even with zero expenses, entered income would not reach the goal yet.":"Mesmo zerando as despesas, a receita lançada ainda não alcança a meta."))+"</p>";
+    }
+  }
+  $("goal-invest").disabled=!(window.GBsurplus>0);
+  var gh=$("goal-history");
+  if(isNaN(target)){
+    gh.innerHTML="";
+  }else{
+    var nowD=new Date(),months=[];
+    for(var i=1;i<=12;i++){
+      var d0=new Date(nowD.getFullYear(),nowD.getMonth()-i,1),mk=ym(d0),r0=0,e0=0,has=false;
+      tx.forEach(function(x){if(x.dt.slice(0,7)===mk){has=true;if(x.t==="in")r0+=+x.v||0;else e0+=+x.v||0}});
+      if(!has)continue;
+      var p0=(typeof BILLS!=="undefined"?BILLS:[]).filter(function(b){return !b.paid&&b.dt.slice(0,7)===mk}).reduce(function(a,b){return a+(+b.v||0)},0);
+      months.push({label:d0.toLocaleDateString(en?"en-US":"pt-BR",{month:"short"}),hit:(r0-e0-p0)>=target});
+    }
+    if(!months.length){
+      gh.innerHTML="<p class='empty'>"+(en?"Goal history appears after your first closed month.":"O histórico de metas aparece depois do primeiro mês fechado.")+"</p>";
+    }else{
+      var hits=months.filter(function(x){return x.hit}).length,streak=0;
+      for(var j=0;j<months.length;j++){if(months[j].hit)streak++;else break}
+      gh.innerHTML="<div class='metric'><span>"+(en?"Goals hit":"Metas batidas")+"</span><b>"+hits+"/"+months.length+"</b></div>"+
+        "<div class='metric'><span>"+(en?"Current streak":"Sequência atual")+"</span><b>"+streak+(en?" month(s)":" mês(es)")+"</b></div>"+
+        "<div class='goal-chips'>"+months.slice(0,6).reverse().map(function(x){return "<span class='goal-chip "+(x.hit?"hit":"miss")+"'>"+esc(x.label)+" "+(x.hit?"✓":"✗")+"</span>"}).join("")+"</div>";
+    }
   }
   var groups={};
   tx.filter(function(x){return x.t==="out"}).forEach(function(x){
@@ -125,11 +237,70 @@ function renderPro(rec,des,m){
   }).join("")+"<p class='empty'>"+(en?"Together, they may cost about ":"Juntas, podem custar cerca de ")+brl(annual)+(en?" per year.":" por ano.")+"</p>"
   :"<p class='empty'>"+(en?"No recurring charges detected yet. Add a few months of transactions and I will spot subscriptions and repeated charges.":"Nenhuma cobrança recorrente detectada ainda. Lance alguns meses e eu identifico assinaturas e cobranças repetidas.")+"</p>";
 }
-try{$("save-goal").value=localStorage.getItem(KEY+"-save-goal")||""}catch(e){}
-["buy-name","buy-price","buy-inst","save-goal"].forEach(function(id){$(id).addEventListener("input",function(){
+try{$("save-goal").value=localStorage.getItem(KEY+"-save-goal")||"";$("end-goal").value=localStorage.getItem(KEY+"-end-goal")||""}catch(e){}
+["buy-name","buy-price","buy-inst","save-goal","end-goal"].forEach(function(id){$(id).addEventListener("input",function(){
   if(id==="save-goal"){try{localStorage.setItem(KEY+"-save-goal",$("save-goal").value)}catch(e){}}
+  if(id==="end-goal"){try{localStorage.setItem(KEY+"-end-goal",$("end-goal").value)}catch(e){}}
   render();
 })});
+$("goal-invest").onclick=function(){
+  if(!(window.GBsurplus>0))return;
+  var sv=$("sv");sv.value=window.GBsurplus.toFixed(2);
+  sv.dispatchEvent(new Event("input",{bubbles:true}));
+  showTab("econ");
+  setTimeout(function(){sv.scrollIntoView({behavior:"smooth",block:"center"})},80);
+};
+function fillLimCats(){
+  var sl=$("lim-cat");if(!sl)return;
+  var cur2=sl.value;sl.innerHTML="";
+  CATS_OUT.slice(0,-1).concat(CUS.out,[CATS_OUT[CATS_OUT.length-1]]).forEach(function(c){
+    var o=document.createElement("option");o.value=c;o.textContent=c;sl.appendChild(o);
+  });
+  if(cur2)sl.value=cur2;
+}
+function renderLimits(by){
+  var el=$("lim-list");if(!el)return;
+  var en=window.LANG==="en",keys=Object.keys(LIMITS).filter(function(k){return LIMITS[k]>0});
+  if(!keys.length){el.innerHTML="<p class='empty'>"+(en?"No category limits yet.":"Nenhum limite de categoria ainda.")+"</p>";return}
+  el.innerHTML=keys.sort().map(function(k){
+    var spent=by[k]||0,lim=LIMITS[k],pct=Math.round(spent/lim*100);
+    var cls=pct>=100?"over":pct>=80?"warn":"";
+    var msg=pct>=100?(en?"over by ":"estourou ")+brl(spent-lim):(en?"left ":"restam ")+brl(lim-spent);
+    return "<div class='cat lim "+cls+"'><div><span>"+esc(k)+"</span><span>"+brl(spent)+" / "+brl(lim)+" ("+pct+"%)</span></div>"+
+      "<div class='bar'><i style='width:"+Math.min(100,pct)+"%'></i></div>"+
+      "<div class='lim-row'><small>"+msg+"</small><button type='button' data-lim-del='"+esc(k)+"' aria-label='Remover limite de "+esc(k)+"'>×</button></div></div>";
+  }).join("");
+}
+$("lim-save").onclick=function(){
+  var c=$("lim-cat").value,v=parseFloat($("lim-val").value);
+  if(v>0)LIMITS[c]=v;else delete LIMITS[c];
+  saveLimits();$("lim-val").value="";render();
+};
+$("lim-list").addEventListener("click",function(e){
+  var b=e.target.closest("[data-lim-del]");if(!b)return;
+  delete LIMITS[b.getAttribute("data-lim-del")];saveLimits();render();
+});
+$("box-create").onclick=function(){
+  var name=$("box-name").value.trim(),target=parseFloat($("box-target").value),saved=parseFloat($("box-saved").value)||0;
+  if(!name||!(target>0))return;
+  BOXES.push({id:Date.now(),name:name,target:target,saved:Math.max(0,saved)});
+  saveBoxes();
+  $("box-name").value="";$("box-target").value="";$("box-saved").value="";
+  render();
+};
+$("box-list").addEventListener("click",function(e){
+  var del=e.target.closest("[data-box-del]"),add=e.target.closest("[data-box-add]"),out=e.target.closest("[data-box-out]");
+  if(del){BOXES=BOXES.filter(function(b){return b.id!=del.getAttribute("data-box-del")});saveBoxes();render();return}
+  var btn=add||out;if(!btn)return;
+  var id=btn.getAttribute(add?"data-box-add":"data-box-out");
+  var input=document.querySelector("[data-box-amt='"+id+"']");
+  var amt=parseFloat(input&&input.value);
+  if(!(amt>0))return;
+  BOXES.forEach(function(b){
+    if(b.id==id)b.saved=Math.max(0,Math.round((b.saved+(add?amt:-amt))*100)/100);
+  });
+  saveBoxes();render();
+});
 function del(id){tx=tx.filter(function(x){return x.id!==id});save();render()}
 function render(){
   backfillSubs();
@@ -142,12 +313,13 @@ function render(){
   var pend=(typeof BILLS!=="undefined"?BILLS:[]).filter(function(b){return !b.paid&&b.dt.slice(0,7)===m}).reduce(function(a,b){return a+(+b.v||0)},0);
   var livre=rec-des-pend,now=new Date(),atual=m===ym(now),dias=atual?Math.max(1,new Date(now.getFullYear(),now.getMonth()+1,0).getDate()-now.getDate()+1):0;
   renderPro(rec,des,m);
-  $("insight").textContent=!rec&&!des?"Adicione sua primeira receita para ver quanto pode gastar sem apertar o mês.":livre>=0?"Livre após contas agendadas: "+brl(livre)+(atual?" • cerca de "+brl(livre/dias)+" por dia até o fim do mês.":"."):"Atenção: faltam "+brl(Math.abs(livre))+" para fechar o mês após as contas agendadas.";
+  $("insight").textContent=!rec&&!des?"Adicione sua primeira receita para ver quanto pode gastar sem apertar o mês.":livre>=0?"Livre após contas agendadas: "+brl(livre)+".":"Atenção: faltam "+brl(Math.abs(livre))+" para fechar o mês após as contas agendadas.";
   var keys=Object.keys(by).sort(function(a,b){return by[b]-by[a]});
   $("cats").innerHTML=keys.length?keys.map(function(k){
     var p=des?Math.round(by[k]/des*100):0;
     return '<div class="cat"><div><span>'+esc(k)+'</span><span>'+brl(by[k])+' ('+p+'%)</span></div><div class="bar"><i style="width:'+p+'%"></i></div></div>';
   }).join(""):'<p class="empty">Nenhuma despesa neste mês.</p>';
+  fillLimCats();renderLimits(by);renderBoxes();
   var ul=$("list");ul.innerHTML="";
   if(!list.length){ul.innerHTML='<li class="empty">Toque em Lançar para adicionar sua primeira movimentação.</li>';return}
   list.forEach(function(x){
@@ -161,7 +333,9 @@ function render(){
     val.textContent=(x.t==="in"?"+ ":"− ")+brl(x.v);
     var bt=document.createElement("button");bt.textContent="×";bt.setAttribute("aria-label","Excluir "+x.d);
     bt.onclick=function(){del(x.id)};
-    li.appendChild(info);li.appendChild(val);li.appendChild(bt);ul.appendChild(li);
+    var eb=document.createElement("button");eb.textContent="✎";eb.setAttribute("aria-label","Editar "+x.d);
+    eb.onclick=function(){startEdit(x.id)};
+    li.appendChild(info);li.appendChild(val);li.appendChild(eb);li.appendChild(bt);ul.appendChild(li);
   });
 }
 var t=new Date();$("dt").value=t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0");
@@ -342,13 +516,13 @@ if(document.documentElement.classList.contains('ios')){
 }
 showTab('home');requestAnimationFrame(function(){moveInd(true)});
 var tt;function toast(t){var e=$('toast');e.textContent=t;e.classList.add('show');clearTimeout(tt);tt=setTimeout(function(){e.classList.remove('show')},1800)}
-$('f').addEventListener('submit',function(){toast('Lançamento adicionado')});
+$('f').addEventListener('submit',function(){toast('Lançamento salvo')});
 $('bf').addEventListener('submit',function(){if(sd)toast('Conta agendada')});
 function syncBar(){var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',getComputedStyle(document.body).backgroundColor)}
 if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',syncBar);
 syncBar();
 function bkMsg(t){$('bk').textContent=t}
-function snapshot(){return {app:'greenback',versao:1,exportadoEm:new Date().toISOString(),tx:tx,cats:CUS,cfg:CFG,bills:BILLS}}
+function snapshot(){return {app:'greenback',versao:1,exportadoEm:new Date().toISOString(),tx:tx,cats:CUS,cfg:CFG,bills:BILLS,limits:LIMITS,boxes:BOXES}}
 $('exp').onclick=function(){
   var json=JSON.stringify(snapshot(),null,2),nome='greenback-backup-'+iso(today())+'.json',file=null;
   try{file=new File([json],nome,{type:'application/json'})}catch(e){}
@@ -377,7 +551,9 @@ $('impf').onchange=function(){
       d.bills.forEach(function(x){if(x&&x.id&&x.dt&&!bi[x.id]){BILLS.push(x);bi[x.id]=1;nb++}});
       ['out','in'].forEach(function(k){((d.cats&&d.cats[k])||[]).forEach(function(c){if(typeof c==='string'&&CUS[k].indexOf(c)<0&&(k==='out'?CATS_OUT:CATS_IN).indexOf(c)<0)CUS[k].push(c)})});
       if(d.cfg&&!(CFG.f>0)&&!(CFG.v>0)){CFG.f=parseInt(d.cfg.f)||0;CFG.v=parseInt(d.cfg.v)||0;$('fech').value=CFG.f||'';$('venc').value=CFG.v||''}
-      save();saveX();try{localStorage.setItem(KEY+'-cats',JSON.stringify(CUS))}catch(e){}
+      if(d.limits)Object.keys(d.limits).forEach(function(k){if(!(k in LIMITS))LIMITS[k]=d.limits[k]});
+      if(d.boxes)d.boxes.forEach(function(b){if(!BOXES.some(function(z){return z.id===b.id}))BOXES.push(b)});
+      save();saveX();saveLimits();saveBoxes();try{localStorage.setItem(KEY+'-cats',JSON.stringify(CUS))}catch(e){}
       fillCats();render();renderInv();renderCal();
       bkMsg('Importado: '+nt+' lançamentos e '+nb+' contas agendadas adicionados.');
     }catch(e){bkMsg('Arquivo inválido. Escolha um backup gerado pelo Greenback.')}
@@ -388,12 +564,12 @@ fillCats();render();renderInv();renderCal();
 
 /* Validação de dados vindos de fora (backup importado ou nuvem): só entram campos e tipos esperados */
 function GBclean(d){
-  var o={tx:[],cats:{out:[],in:[]},cfg:{f:0,v:0},bills:[]};
+  var o={tx:[],cats:{out:[],in:[]},cfg:{f:0,v:0},bills:[],limits:{},boxes:[]};
   if(!d||typeof d!=='object')return o;
   var re=/^\d{4}-\d{2}-\d{2}$/,str=function(v,n){return typeof v==='string'?v.slice(0,n):''},num=function(v){return typeof v==='number'&&isFinite(v)};
   (Array.isArray(d.tx)?d.tx:[]).slice(0,50000).forEach(function(x){
     if(x&&num(x.id)&&num(x.v)&&x.v>0&&x.v<1e12&&(x.t==='in'||x.t==='out')&&typeof x.dt==='string'&&re.test(x.dt))var y={id:x.id,t:x.t,d:str(x.d,120),v:x.v,c:str(x.c,60),dt:x.dt};
-      if(x.sub)y.sub=1;if(x.subCopy)y.subCopy=1;if(x.subDone)y.subDone=1;if(num(x.subId))y.subId=x.subId;
+      if(x.sub)y.sub=1;if(x.subCopy)y.subCopy=1;if(x.subDone)y.subDone=1;if(num(x.subId))y.subId=x.subId;if(num(x.instId))y.instId=x.instId;if(num(x.instN))y.instN=x.instN;if(num(x.instTotal))y.instTotal=x.instTotal;
       o.tx.push(y);
   });
   (Array.isArray(d.bills)?d.bills:[]).slice(0,5000).forEach(function(x){
@@ -403,6 +579,10 @@ function GBclean(d){
     var a=d.cats&&Array.isArray(d.cats[k])?d.cats[k]:[];
     a.slice(0,200).forEach(function(c){if(typeof c==='string'&&c.trim())o.cats[k].push(c.trim().slice(0,40))});
   });
+  (Array.isArray(d.boxes)?d.boxes:[]).slice(0,100).forEach(function(b){
+    if(b&&num(b.id)&&num(b.target)&&b.target>0&&b.target<1e12)o.boxes.push({id:b.id,name:str(b.name,80),target:b.target,saved:(num(b.saved)&&b.saved>=0&&b.saved<1e12)?b.saved:0});
+  });
+  if(d.limits&&typeof d.limits==='object')Object.keys(d.limits).slice(0,100).forEach(function(k){var v=d.limits[k];if(num(v)&&v>0&&v<1e12)o.limits[str(k,60)]=v});
   if(d.cfg&&typeof d.cfg==='object'){var f=parseInt(d.cfg.f),v=parseInt(d.cfg.v);o.cfg.f=(f>=1&&f<=31)?f:0;o.cfg.v=(v>=1&&v<=31)?v:0}
   return o;
 }
