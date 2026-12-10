@@ -23,3 +23,5 @@ Se algum arquivo faltar no GitHub, o app mostra um aviso amarelo no topo.
 - Botões de lançamento rápido para Mercado, Delivery, Transporte, Farmácia e Lazer.
 - Correções de textos cortados e espaço inferior para a barra de navegação.
 - Copiloto financeiro PRO: “Posso comprar isso?”, previsão de fechamento do mês e radar de recorrências/assinaturas.
+- Despesas na categoria Assinaturas repetem automaticamente nos próximos 12 meses; as demais ficam só no mês escolhido.
+- Copiloto financeiro e Previsão do mês separados em cartões independentes na tela inicial.

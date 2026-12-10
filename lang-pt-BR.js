@@ -70,6 +70,8 @@
     previsao_do_mes:"Previsão do mês",
     radar_de_recorrencias:"Radar de recorrências",
     ex_tenis_novo:"Ex.: Tênis novo",
+    despesas_na_categoria_assinaturas_repetem:"Despesas na categoria Assinaturas repetem automaticamente nos próximos 12 meses. As outras ficam só no mês escolhido.",
+    repete_todo_mes:"repete todo mês",
     saldo_do_mes:"Saldo do mês",
     adicione_sua_primeira_receita_para_ver_quanto:"Adicione sua primeira receita para ver quanto pode gastar sem apertar o mês.",
     lancamentos_rapidos:"Lançamentos rápidos",

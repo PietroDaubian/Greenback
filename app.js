@@ -32,11 +32,50 @@ $("tOut").onclick=function(){setTipo("out")};
 $("tIn").onclick=function(){setTipo("in")};
 $("prev").onclick=function(){cur.setMonth(cur.getMonth()-1);render()};
 $("next").onclick=function(){cur.setMonth(cur.getMonth()+1);render()};
+
+function addMonthsISO(iso,n){
+  var a=iso.split("-"),y=+a[0],m=+a[1]-1+n,d=+a[2];
+  y+=Math.floor(m/12);m=((m%12)+12)%12;
+  var last=new Date(y,m+1,0).getDate();
+  return y+"-"+String(m+1).padStart(2,"0")+"-"+String(Math.min(d,last)).padStart(2,"0");
+}
+function isSub(x){return x&&x.t==="out"&&x.c==="Assinaturas"}
+function ensureSubCopies(src){
+  if(!isSub(src))return 0;
+  src.sub=1;src.subId=src.subId||src.id;src.subDone=1;
+  var key=(src.d||"").trim().toLowerCase()+"|"+src.c,added=0;
+  for(var i=1;i<=12;i++){
+    var dt=addMonthsISO(src.dt,i),mk=dt.slice(0,7);
+    var exists=tx.some(function(x){return isSub(x)&&x.dt.slice(0,7)===mk&&((x.subId&&x.subId===src.subId)||((x.d||"").trim().toLowerCase()+"|"+x.c)===key)});
+    if(exists)continue;
+    var id=src.id*100+i;
+    while(tx.some(function(x){return x.id===id}))id++;
+    tx.push({id:id,t:"out",d:src.d,v:src.v,c:src.c,dt:dt,sub:1,subCopy:1,subId:src.subId});
+    added++;
+  }
+  return added;
+}
+function backfillSubs(){
+  var sources=tx.filter(function(x){return isSub(x)&&!x.subCopy&&!x.subDone})
+    .sort(function(a,b){return b.dt.localeCompare(a.dt)||b.id-a.id});
+  if(!sources.length)return;
+  var seen={},changed=false;
+  sources.forEach(function(src){
+    var key=(src.d||"").trim().toLowerCase()+"|"+src.c;
+    if(seen[key]){src.sub=1;src.subId=src.subId||src.id;src.subDone=1;changed=true;return}
+    seen[key]=1;
+    ensureSubCopies(src);
+    changed=true;
+  });
+  if(changed)save();
+}
 $("f").onsubmit=function(e){
   e.preventDefault();
   var v=parseFloat($("val").value);
   if(!(v>0))return;
-  tx.push({id:Date.now(),t:tipo,d:$("desc").value.trim(),v:v,c:$("cat").value,dt:$("dt").value});
+  var item={id:Date.now(),t:tipo,d:$("desc").value.trim(),v:v,c:$("cat").value,dt:$("dt").value};
+  tx.push(item);
+  if(isSub(item))ensureSubCopies(item);
   save();
   var m=$("dt").value.slice(0,7);
   cur=new Date(m+"-01T12:00:00");
@@ -93,6 +132,7 @@ try{$("save-goal").value=localStorage.getItem(KEY+"-save-goal")||""}catch(e){}
 })});
 function del(id){tx=tx.filter(function(x){return x.id!==id});save();render()}
 function render(){
+  backfillSubs();
   $("mlabel").textContent=cur.toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
   var m=ym(cur);
   var list=tx.filter(function(x){return x.dt.slice(0,7)===m}).sort(function(a,b){return b.dt.localeCompare(a.dt)||b.id-a.id});
@@ -115,7 +155,7 @@ function render(){
     var d=new Date(x.dt+"T12:00:00").toLocaleDateString("pt-BR",{day:"2-digit",month:"short"});
     var info=document.createElement("div");info.className="d";
     var b=document.createElement("b");b.textContent=x.d;
-    var sp=document.createElement("span");sp.textContent=x.c+" • "+d;
+    var sp=document.createElement("span");sp.textContent=x.c+(isSub(x)?" • repete todo mês":"")+" • "+d;
     info.appendChild(b);info.appendChild(sp);
     var val=document.createElement("div");val.className="v "+x.t;
     val.textContent=(x.t==="in"?"+ ":"− ")+brl(x.v);
@@ -352,7 +392,9 @@ function GBclean(d){
   if(!d||typeof d!=='object')return o;
   var re=/^\d{4}-\d{2}-\d{2}$/,str=function(v,n){return typeof v==='string'?v.slice(0,n):''},num=function(v){return typeof v==='number'&&isFinite(v)};
   (Array.isArray(d.tx)?d.tx:[]).slice(0,50000).forEach(function(x){
-    if(x&&num(x.id)&&num(x.v)&&x.v>0&&x.v<1e12&&(x.t==='in'||x.t==='out')&&typeof x.dt==='string'&&re.test(x.dt))o.tx.push({id:x.id,t:x.t,d:str(x.d,120),v:x.v,c:str(x.c,60),dt:x.dt});
+    if(x&&num(x.id)&&num(x.v)&&x.v>0&&x.v<1e12&&(x.t==='in'||x.t==='out')&&typeof x.dt==='string'&&re.test(x.dt))var y={id:x.id,t:x.t,d:str(x.d,120),v:x.v,c:str(x.c,60),dt:x.dt};
+      if(x.sub)y.sub=1;if(x.subCopy)y.subCopy=1;if(x.subDone)y.subDone=1;if(num(x.subId))y.subId=x.subId;
+      o.tx.push(y);
   });
   (Array.isArray(d.bills)?d.bills:[]).slice(0,5000).forEach(function(x){
     if(x&&num(x.id)&&typeof x.dt==='string'&&re.test(x.dt))o.bills.push({id:x.id,d:str(x.d,120),v:(num(x.v)&&x.v>=0&&x.v<1e12)?x.v:0,dt:x.dt,paid:!!x.paid,tx:num(x.tx)?x.tx:null});

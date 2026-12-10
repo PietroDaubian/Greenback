@@ -70,6 +70,8 @@
     previsao_do_mes:"Month forecast",
     radar_de_recorrencias:"Recurring-charge radar",
     ex_tenis_novo:"E.g.: New sneakers",
+    despesas_na_categoria_assinaturas_repetem:"Expenses in the Subscriptions category repeat automatically for the next 12 months. Others stay only in the chosen month.",
+    repete_todo_mes:"repeats every month",
     saldo_do_mes:"Balance this month",
     adicione_sua_primeira_receita_para_ver_quanto:"Add your first income to see how much you can spend without squeezing the month.",
     lancamentos_rapidos:"Quick entries",
