@@ -30,6 +30,12 @@ function renderBoxes(){
     var pct=b.target>0?Math.min(100,Math.round(b.saved/b.target*100)):0;
     var left=Math.max(0,b.target-b.saved);
     var msg=left<=0?(en?"Goal reached!":"Meta alcançada!"):(en?"left ":"faltam ")+brl(left);
+    if(left>0&&b.deadline&&/^\d{4}-\d{2}$/.test(b.deadline)){
+      var dp=b.deadline.split("-"),nowD=new Date();
+      var months=(+dp[0]-nowD.getFullYear())*12+(+dp[1]-1-nowD.getMonth())+1;
+      var dl=new Date(+dp[0],+dp[1]-1,1).toLocaleDateString(en?"en-US":"pt-BR",{month:"long",year:"numeric"});
+      msg+=months>0?" • "+(en?"save ":"guardar ")+brl(left/months)+(en?"/month until ":"/mês até ")+dl:" • "+(en?"deadline passed (":"prazo passou (")+dl+")";
+    }
     return "<div class='cat lim'><div><span>"+esc(b.name)+"</span><span>"+brl(b.saved)+" / "+brl(b.target)+" ("+pct+"%)</span></div>"+
       "<div class='bar'><i style='width:"+pct+"%'></i></div>"+
       "<div class='lim-row'><small>"+msg+"</small><span><button type='button' data-box-edit='"+b.id+"' aria-label='Editar caixinha "+esc(b.name)+"'>✎</button><button type='button' data-box-del='"+b.id+"' aria-label='Excluir caixinha "+esc(b.name)+"'>×</button></span></div>"+
@@ -320,18 +326,18 @@ $("lim-list").addEventListener("click",function(e){
 });
 var boxEditId=null;
 $("box-create").onclick=function(){
-  var name=$("box-name").value.trim(),target=parseFloat($("box-target").value),saved=parseFloat($("box-saved").value)||0;
+  var name=$("box-name").value.trim(),target=parseFloat($("box-target").value),saved=parseFloat($("box-saved").value)||0,deadline=$("box-deadline").value||"";
   if(!name||!(target>0))return;
   if(boxEditId){
-    BOXES.forEach(function(b){if(b.id==boxEditId){b.name=name;b.target=target;b.saved=Math.max(0,saved)}});
+    BOXES.forEach(function(b){if(b.id==boxEditId){b.name=name;b.target=target;b.saved=Math.max(0,saved);b.deadline=deadline}});
     boxEditId=null;
     $("box-form-title").textContent=window.LANG==="en"?"New savings box":"Nova caixinha";
     $("box-create").textContent=window.LANG==="en"?"Create savings box":"Criar caixinha";
   }else{
-    BOXES.push({id:Date.now(),name:name,target:target,saved:Math.max(0,saved)});
+    BOXES.push({id:Date.now(),name:name,target:target,saved:Math.max(0,saved),deadline:deadline});
   }
   saveBoxes();
-  $("box-name").value="";$("box-target").value="";$("box-saved").value="";
+  $("box-name").value="";$("box-target").value="";$("box-saved").value="";$("box-deadline").value="";
   render();
 };
 $("box-list").addEventListener("click",function(e){
@@ -340,7 +346,7 @@ $("box-list").addEventListener("click",function(e){
     var b0=null;BOXES.forEach(function(b){if(b.id==ed.getAttribute("data-box-edit"))b0=b});
     if(!b0)return;
     boxEditId=b0.id;
-    $("box-name").value=b0.name;$("box-target").value=b0.target;$("box-saved").value=b0.saved;
+    $("box-name").value=b0.name;$("box-target").value=b0.target;$("box-saved").value=b0.saved;$("box-deadline").value=b0.deadline||"";
     $("box-form-title").textContent=window.LANG==="en"?"Edit savings box":"Editar caixinha";
     $("box-create").textContent=window.LANG==="en"?"Save changes":"Salvar alterações";
     $("box-name").scrollIntoView({behavior:"smooth",block:"center"});
@@ -385,6 +391,40 @@ function renderExtras(list,by,des,m){
   $("sample-btn").hidden=tx.length>0;
   $("sample-clear").hidden=!tx.some(function(x){return x.sample});
 }
+$("share-month").onclick=function(){
+  var s=window._gbSummary;if(!s)return;
+  var en=window.LANG==="en";
+  var c=document.createElement("canvas");c.width=1080;c.height=1350;
+  var x=c.getContext("2d");
+  x.fillStyle="#0b3d2e";x.fillRect(0,0,1080,1350);
+  x.fillStyle="#22c55e";x.fillRect(0,0,1080,18);
+  x.fillStyle="#ffffff";x.font="bold 64px system-ui,sans-serif";x.fillText("Greenback",80,140);
+  x.font="42px system-ui,sans-serif";x.fillStyle="#bbf7d0";
+  x.fillText((en?"Month closing • ":"Fechamento do mês • ")+s.month,80,215);
+  function row(label,value,y,color){
+    x.fillStyle="#bbf7d0";x.font="38px system-ui,sans-serif";x.fillText(label,80,y);
+    x.fillStyle=color||"#ffffff";x.font="bold 58px system-ui,sans-serif";x.fillText(value,80,y+72);
+  }
+  row(en?"Income":"Receitas",brl(s.rec),340);
+  row(en?"Expenses":"Despesas",brl(s.des),540);
+  row(en?"Balance":"Saldo",brl(s.rec-s.des),740,(s.rec-s.des)>=0?"#4ade80":"#f87171");
+  x.fillStyle="#bbf7d0";x.font="38px system-ui,sans-serif";
+  x.fillText((en?"Biggest expense: ":"Maior gasto: ")+s.big+" • "+brl(s.bigV),80,980);
+  x.fillText((en?"Top category: ":"Categoria que mais pesou: ")+s.top+" • "+brl(s.topV),80,1050);
+  if(s.cmp)x.fillText(s.cmp+".",80,1120);
+  x.fillStyle="#86efac";x.font="36px system-ui,sans-serif";
+  x.fillText(en?"Made with Greenback":"Feito com o Greenback",80,1260);
+  c.toBlob(function(blob){
+    if(!blob)return;
+    var file=new File([blob],"greenback-fechamento.png",{type:"image/png"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:"Greenback"}).catch(function(){});
+    }else{
+      var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="greenback-fechamento.png";a.click();
+      setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+    }
+  },"image/png");
+};
 function render(){
   backfillSubs();
   $("mlabel").textContent=cur.toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
@@ -677,9 +717,18 @@ function GBclean(d){
     a.slice(0,200).forEach(function(c){if(typeof c==='string'&&c.trim())o.cats[k].push(c.trim().slice(0,40))});
   });
   (Array.isArray(d.boxes)?d.boxes:[]).slice(0,100).forEach(function(b){
-    if(b&&num(b.id)&&num(b.target)&&b.target>0&&b.target<1e12)o.boxes.push({id:b.id,name:str(b.name,80),target:b.target,saved:(num(b.saved)&&b.saved>=0&&b.saved<1e12)?b.saved:0});
+    if(b&&num(b.id)&&num(b.target)&&b.target>0&&b.target<1e12)o.boxes.push({id:b.id,name:str(b.name,80),target:b.target,saved:(num(b.saved)&&b.saved>=0&&b.saved<1e12)?b.saved:0,deadline:(typeof b.deadline==="string"&&/^\d{4}-\d{2}$/.test(b.deadline))?b.deadline:""});
   });
   if(d.limits&&typeof d.limits==='object')Object.keys(d.limits).slice(0,100).forEach(function(k){var v=d.limits[k];if(num(v)&&v>0&&v<1e12)o.limits[str(k,60)]=v});
   if(d.cfg&&typeof d.cfg==='object'){var f=parseInt(d.cfg.f),v=parseInt(d.cfg.v);o.cfg.f=(f>=1&&f<=31)?f:0;o.cfg.v=(v>=1&&v<=31)?v:0}
   return o;
 }
+
+/* Botão de instalar (aparece quando o navegador permite instalar o app) */
+var _gbInstall=null;
+window.addEventListener("beforeinstallprompt",function(e){
+  e.preventDefault();_gbInstall=e;
+  var b=$("install-btn");if(b)b.hidden=false;
+});
+window.addEventListener("appinstalled",function(){var b=$("install-btn");if(b)b.hidden=true;_gbInstall=null});
+(function(){var b=$("install-btn");if(b)b.onclick=function(){if(_gbInstall){_gbInstall.prompt();_gbInstall.userChoice.then(function(){_gbInstall=null;b.hidden=true})}}})();

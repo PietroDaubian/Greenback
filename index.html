@@ -216,6 +216,7 @@
 <section class="card forecast-card" data-tab="home" id="summary-card" hidden>
   <h2>Resumo do mês</h2>
   <div id="summary"></div>
+  <button type="button" class="add alt" id="share-month" style="margin-top:12px;width:100%">Compartilhar fechamento do mês</button>
 </section>
 
 <section class="card forecast-card" data-tab="boxes" hidden>
@@ -232,6 +233,7 @@
   <div class="pro-fields">
     <div><label for="box-target">Quanto custa? (R$)</label><input id="box-target" type="number" min="0" step="0.01" inputmode="decimal" placeholder="1500"></div>
     <div><label for="box-saved">Já guardado (R$)</label><input id="box-saved" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0"></div>
+    <div><label for="box-deadline">Quero alcançar até (opcional)</label><input id="box-deadline" type="month"></div>
   </div>
   <button type="button" class="add" id="box-create" style="margin-top:12px;width:100%">Criar caixinha</button>
 </section>
@@ -382,6 +384,11 @@
     <dt>Juro real</dt><dd>Juro descontada a inflação. Mostra quanto o dinheiro rende de verdade em poder de compra.</dd>
     <dt>Juros compostos</dt><dd>Juros que incidem sobre o valor inicial mais os juros já acumulados: o famoso juros sobre juros.</dd>
   </dl></details>
+</section>
+<section class="card forecast-card" data-tab="home">
+  <h2>Greenback</h2>
+  <button type="button" class="add" id="install-btn" hidden style="width:100%">Instalar na tela inicial</button>
+  <p class="empty" style="margin:12px 0 0"><a href="apresentacao.html">Sobre o Greenback</a> · <a href="privacidade.html">Política de privacidade</a> · <a href="https://github.com/PietroDaubian/Greenback/issues/new?title=Opini%C3%A3o%20sobre%20o%20Greenback" target="_blank" rel="noopener">Dar minha opinião</a></p>
 </section>
 </main>
 <div class="tabbar" role="tablist" aria-label="Navegação">
