@@ -183,6 +183,7 @@
   <small>Saldo do mês</small>
   <div class="big" id="saldo">R$ 0,00</div>
   <div class="row"><div><small>Receitas</small><b id="rec">R$ 0,00</b></div><div><small>Despesas</small><b id="des">R$ 0,00</b></div></div>
+  <p class="hero-insight" id="due-alert" hidden></p>
   <p class="hero-insight" id="insight">Adicione sua primeira receita para ver quanto pode gastar sem apertar o mês.</p>
 </section>
 
@@ -210,6 +211,11 @@
   <div id="goal-history" style="margin-top:14px"></div>
   <h3 class="pro-sub">Radar de recorrências</h3>
   <div id="radar"></div>
+</section>
+
+<section class="card forecast-card" data-tab="home" id="summary-card" hidden>
+  <h2>Resumo do mês</h2>
+  <div id="summary"></div>
 </section>
 
 <section class="card forecast-card" data-tab="boxes" hidden>
@@ -301,6 +307,9 @@
 
 <section class="card" style="margin-top:14px">
   <h2 id="hist">Movimentações do mês</h2>
+  <input id="search" type="search" placeholder="Buscar movimentação" aria-label="Buscar movimentação" style="margin-bottom:10px">
+  <button type="button" class="add alt" id="sample-btn" hidden style="width:100%;margin-bottom:10px">Ver com dados de exemplo</button>
+  <button type="button" class="add alt" id="sample-clear" hidden style="width:100%;margin-bottom:10px">Apagar dados de exemplo</button>
   <ul id="list"></ul>
 </section>
 <section class="card" data-tab="charts" hidden><h2>Receitas e despesas</h2><p class="empty" style="margin:-6px 0 8px;font-size:.88rem">Últimos 6 meses</p><div id="ch-bars"></div></section>
