@@ -295,3 +295,11 @@ details.more summary{cursor:pointer;font-weight:700;color:var(--mute);font-size:
 details.more .full{margin-top:10px}
 .month{position:relative}
 #mlabel{background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:6px 10px;border-radius:10px}
+
+.month #mlabel{width:auto;flex:1;white-space:nowrap;text-align:center;text-transform:capitalize}
+#mpick{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);z-index:60;width:min(320px,92vw);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.mpick-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.mpick-head button{width:36px;height:36px;border-radius:50%}
+.mpick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mpick-grid button{width:auto;height:40px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--ink);font:inherit;font-weight:600;cursor:pointer;text-transform:capitalize}
+.mpick-grid button.on{background:var(--acc,#0a7d5c);color:#fff;border-color:transparent}
