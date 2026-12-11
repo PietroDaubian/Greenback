@@ -3,12 +3,19 @@ service cloud.firestore {
   match /databases/{database}/documents {
     // Cada pessoa só acessa o próprio documento, e só com o formato esperado pelo app.
     match /users/{userId} {
-      allow read, delete: if request.auth != null && request.auth.uid == userId;
-      allow create, update: if request.auth != null && request.auth.uid == userId
+      function owner() {
+        return request.auth != null && request.auth.uid == userId
+          && (request.auth.token.email_verified == true
+              || request.auth.token.firebase.sign_in_provider == 'google.com');
+      }
+      allow read, delete: if owner();
+      allow create, update: if owner()
         && request.resource.data.keys().hasOnly(['data', 'updatedAt'])
         && request.resource.data.data is string
         && request.resource.data.data.size() < 900000
-        && request.resource.data.updatedAt is number;
+        && request.resource.data.updatedAt is number
+        && request.resource.data.updatedAt > 0
+        && request.resource.data.updatedAt < request.time.toMillis() + 86400000;
     }
   }
 }

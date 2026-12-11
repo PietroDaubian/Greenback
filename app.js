@@ -62,6 +62,18 @@ $("tOut").onclick=function(){setTipo("out")};
 $("tIn").onclick=function(){setTipo("in")};
 $("prev").onclick=function(){cur.setMonth(cur.getMonth()-1);render()};
 $("next").onclick=function(){cur.setMonth(cur.getMonth()+1);render()};
+$("mlabel").onclick=function(){
+  var mp=$("mpick");
+  mp.value=cur.getFullYear()+"-"+String(cur.getMonth()+1).padStart(2,"0");
+  if(mp.showPicker){try{mp.showPicker();return}catch(e){}}
+  mp.focus();mp.click();
+};
+$("mpick").addEventListener("change",function(){
+  if(!this.value)return;
+  var a=this.value.split("-");
+  cur=new Date(+a[0],+a[1]-1,1);
+  render();
+});
 
 function addMonthsISO(iso,n){
   var a=iso.split("-"),y=+a[0],m=+a[1]-1+n,d=+a[2];

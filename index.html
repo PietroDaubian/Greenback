@@ -110,7 +110,7 @@
     <div id="passbox">
       <h3>Senha</h3>
       <label for="opw">Senha atual</label><input id="opw" type="password" autocomplete="current-password">
-      <label for="npw">Nova senha</label><input id="npw" type="password" autocomplete="new-password" placeholder="Mínimo 6 caracteres">
+      <label for="npw">Nova senha</label><input id="npw" type="password" autocomplete="new-password" placeholder="Mínimo 10 caracteres, com letra e número">
       <button type="button" class="add" id="psave">Alterar senha</button>
     </div>
     <p class="empty" id="gnote" hidden>Você entra com a conta Google. E-mail e senha são gerenciados por ela.</p>
@@ -175,7 +175,7 @@
 <header>
   <div class="brand"><svg class='logo' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512' aria-hidden='true'><defs><linearGradient id='lg-bg' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#183B59'/><stop offset='1' stop-color='#10283E'/></linearGradient></defs><rect x='20' y='20' width='472' height='472' rx='112' fill='url(#lg-bg)'/><path d='M145 105h163l62 62v216a24 24 0 0 1-24 24H145a24 24 0 0 1-24-24V129a24 24 0 0 1 24-24Z' fill='#F8FBFC'/><path d='M308 105v47a15 15 0 0 0 15 15h47' fill='#DCE9EE' stroke='#C8D8E0' stroke-width='8' stroke-linejoin='round'/><rect x='158' y='194' width='107' height='13' rx='6.5' fill='#C6D5DC'/><rect x='158' y='224' width='73' height='13' rx='6.5' fill='#C6D5DC'/><circle cx='222' cy='310' r='53' fill='#D8F5EF'/><path d='M231 282c-5-6-12-9-21-8-12 1-20 9-20 19 0 11 8 16 23 20 15 4 22 9 22 20 0 12-10 20-24 20-11 0-21-5-28-14' fill='none' stroke='#168B79' stroke-width='10' stroke-linecap='round'/><path d='M222 264v92' stroke='#168B79' stroke-width='9' stroke-linecap='round'/><g transform='translate(286 302)'><rect width='118' height='100' rx='24' fill='#FFB34D'/><path d='M25 73V57h16v16M52 73V41h16v32M79 73V25h16v48' fill='none' stroke='#173B56' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/></g></svg><h1>Greenback</h1></div>
   <button type="button" class="avatar" id="avbtn" aria-label="Abrir minha conta"><span class="avc" id="avl">?</span><span class="avn" id="avn">Conta</span></button>
-  <div class="month"><button id="prev" aria-label="Mês anterior">‹</button><span id="mlabel"></span><button id="next" aria-label="Próximo mês">›</button></div>
+  <div class="month"><button id="prev" aria-label="Mês anterior">‹</button><button type="button" id="mlabel" aria-label="Escolher mês e ano"></button><input type="month" id="mpick" aria-label="Escolher mês e ano" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px"><button id="next" aria-label="Próximo mês">›</button></div>
 </header>
 
 <section class="hero" id="resumo" aria-live="polite">

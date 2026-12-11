@@ -23,7 +23,7 @@
   }
   async function setPin(pin){
     var salt=crypto.getRandomValues(new Uint8Array(16)),s=get();
-    s.pin={s:b64(salt),h:b64(await pbk(pin,salt,150000)),i:150000};put(s);
+    s.pin={s:b64(salt),h:b64(await pbk(pin,salt,600000)),i:600000};put(s);
   }
   async function checkPin(pin){
     var s=get();if(!s.pin)return false;
@@ -113,7 +113,7 @@
   $('pinset').onclick=function(){$('pinform').hidden=!$('pinform').hidden};
   $('pinsave').onclick=async function(){
     var a=$('pin1').value,b=$('pin2').value;
-    if(!/^\d{4,6}$/.test(a)){msg('O código precisa ter de 4 a 6 números.');return}
+    if(!/^\d{6}$/.test(a)){msg('O código precisa ter 6 números.');return}
     if(a!==b){msg('Os códigos não são iguais.');return}
     if(get().pin&&!(await window.GBgate()))return;
     await setPin(a);

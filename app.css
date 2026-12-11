@@ -293,3 +293,5 @@ html.hv #box-list .cat div span+span{filter:blur(9px)}
 details.more{border-top:1px solid var(--line);padding-top:10px}
 details.more summary{cursor:pointer;font-weight:700;color:var(--mute);font-size:.92rem;padding:4px 0}
 details.more .full{margin-top:10px}
+.month{position:relative}
+#mlabel{background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:6px 10px;border-radius:10px}
